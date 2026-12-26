@@ -54,16 +54,17 @@ vec3 skyBase(vec3 d){
 }`
 
 /** One material for all built things. Colour, roughness, metal, glow and baked shade travel in the vertices. */
-export function stuff(opts: { power?: number; side?: THREE.Side } = {}) {
+export function stuff(opts: { power?: number; side?: THREE.Side; wave?: number } = {}) {
   const uPower = { value: opts.power ?? 1 }
   const m = new THREE.MeshStandardMaterial({ side: opts.side ?? THREE.FrontSide })
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, { uPower })
     s.vertexShader = s.vertexShader
       .replace('#include <common>', `#include <common>
-attribute vec3 aNight; attribute vec3 aDay; attribute vec4 aMat;
+uniform float uTime; attribute vec3 aNight; attribute vec3 aDay; attribute vec4 aMat;
 varying vec3 vNight; varying vec3 vDay2; varying vec4 vMat; varying vec3 vOP; varying vec3 vON; varying vec3 vWP;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
+${opts.wave ? 'float low = pow(clamp(1. - position.y / 6., 0., 1.), 1.6); transformed.x += sin(uTime * 1.1 + position.y * .9 + position.z) * .22 * low; transformed.z -= (.25 + .25 * sin(uTime * 1.6 + position.x * 1.7 + position.y * .8)) * low;' : ''}
 vNight = pow(aNight, vec3(2.2)); vDay2 = pow(aDay, vec3(2.2)); vMat = aMat; vOP = position; vON = normal;
 vec4 wp4 = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
@@ -93,6 +94,16 @@ if (vMat.x > .9) { // masonry: block courses cut into every stone face
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vMat.x + (gDirt - .5) * .35, .12, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
       .replace('#include <emissivemap_fragment>', `
+// A small studio for the metal, written as light instead of baked into a texture: sky, ground, two soft cards.
+vec3 rr = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
+vec3 side = normalize(cross(normalize(cameraPosition * vec3(1., 0., 1.)), vec3(0., 1., 0.)));
+vec3 front = normalize(cameraPosition * vec3(1., 0., 1.));
+float sharp = mix(38., 2.5, sqrt(roughnessFactor));
+float c1 = pow(max(dot(rr, normalize(side * .7 + vec3(0., .75, 0.) + front * .55)), 0.), sharp);
+float c2 = pow(max(dot(rr, normalize(-side * .9 + vec3(0., .15, 0.) + front * .3)), 0.), sharp);
+vec3 envN = mix(vec3(.004, .012, .010), vec3(.05, .10, .085), smoothstep(-.4, .9, rr.y)) + vec3(1.05, 1.02, .92) * c1 + vec3(.40, .30, .13) * c2;
+vec3 envD = mix(vec3(.30, .30, .25), vec3(.62, .70, .67), smoothstep(-.4, .7, rr.y)) + vec3(1.2, 1.1, .92) * c1 + vec3(.4, .45, .42) * c2;
+totalEmissiveRadiance += mix(envN, envD, uDay) * mix(vec3(.035), diffuseColor.rgb, metalnessFactor) * mix(1.25, .45, roughnessFactor) * vMat.w;
 totalEmissiveRadiance += mix(vNight * 2.1, vDay2 * .35, uDay) * vMat.z * uPower * (.9 + .1 * sin(uTime * 1.7 + vWP.x * .3 + vWP.y * .2));`)
       .replace('#include <opaque_fragment>', `#include <opaque_fragment>
 vec3 ray = vWP - cameraPosition; float dist = length(ray);
@@ -101,7 +112,7 @@ fog = max(fog, smoothstep(-2.5, -15., vWP.y) * .95);
 fog *= 1. - .5 * min(vMat.z * uPower, 1.);
 gl_FragColor.rgb = mix(gl_FragColor.rgb, skyBase(ray / dist), fog);`)
   }
-  m.customProgramCacheKey = () => 'stuff'
+  m.customProgramCacheKey = () => (opts.wave ? 'stuff-wave' : 'stuff')
   return Object.assign(m, { power: uPower })
 }
 export type Stuff = ReturnType<typeof stuff>

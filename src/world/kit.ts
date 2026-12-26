@@ -7,6 +7,7 @@ const SLOT = {
   dark: [0x1d2b27, 0xc3c4b6, 0.92, 0, 0],
   smooth: [0x2a3b35, 0xf3f1e8, 0.55, 0.05, 0],
   bone: [0xa9bbb0, 0xfbf9f2, 0.5, 0.05, 0],
+  steel: [0x9aa8a3, 0x8fa39a, 0.36, 0.82, 0],
   iron: [0x35443f, 0x3c5a4e, 0.42, 0.85, 0],
   black: [0x141c1a, 0x22382f, 0.5, 0.7, 0],
   gold: [0xb18a45, 0xc0964a, 0.34, 0.95, 0],

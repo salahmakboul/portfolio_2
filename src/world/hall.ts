@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { get } from '@/lib/bus'
 import { Kit, Spring, ease, kit, toward, type Place } from './kit'
 import { beamMaterial, glowSprite, stuff } from './look'
+import { regent } from './regent'
 
 export const RING = 46
 export const GATE_R = 96
@@ -86,7 +87,7 @@ export function core(): Place & { fire: () => void; turn: (p: number) => void } 
 }
 
 /** Outside: the fortress wall, a causeway and two very heavy doors. */
-export function gate(): Place & { open: (x: number) => void } {
+export function gate(): Place & { open: (x: number) => void; watch: (x: number, y: number) => void } {
   const group = new THREE.Group()
   const lamps = stuff()
   group.add(kit((k) => {
@@ -178,16 +179,23 @@ export function gate(): Place & { open: (x: number) => void } {
     group.add(g)
     return g
   })
+  const lord = regent(), stand = new THREE.Group()
+  stand.position.set(0, -0.1, 21)
+  stand.scale.setScalar(1.2)
+  stand.add(lord.group)
+  group.add(stand)
   const swing = new Spring(0, 14, 5.4)
-  let want = 0
+  let want = 0, mx = 0, my = 0
   return {
     group,
     open: (x) => { want = x },
+    watch: (x, y) => { mx = x; my = y },
     update(t, dt) {
       // A crack of light first, on its own, then the scroll does the rest.
       const x = swing.to(Math.max(want, 0.075 * ease((t - 0.8) / 2.2)), dt)
       L.rotation.y = x * 1.75
       R.rotation.y = -x * 1.75
+      lord.update(t, dt, want, mx, my)
       cogs.forEach((c, i) => { c.rotation.z = (i ? 1 : -1) * (x * 9 + t * 0.07) })
       flood.material.opacity = (get().theme === 'day' ? 0 : 0.55) * Math.min(1, x * 5)
       lamps.power.value = 0.95 + 0.15 * Math.sin(t * 1.1) + Math.min(x, 0.4)

@@ -45,6 +45,16 @@ void main(){ vec3 c = texture2D(t, vUv).rgb + texture2D(b, vUv).rgb * glow * mix
     r.setRenderTarget(to)
     r.render(this.quad, this.cam)
   }
+  /** Compiles the passes without blocking the page. */
+  async prepare(r: THREE.WebGLRenderer) {
+    for (const [m, to] of [[this.down, this.mips[0]], [this.up, this.mips[0]], [this.final, null]] as const) {
+      this.quad.material = m
+      r.setRenderTarget(to)
+      const done = r.compileAsync(this.quad, this.cam)
+      r.setRenderTarget(null)
+      await done.catch(() => null)
+    }
+  }
   render(r: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, bloom: boolean) {
     r.setRenderTarget(this.scene)
     r.render(scene, cam)

@@ -134,7 +134,7 @@ export const DESERT = {
 } as const
 
 export const ALT: Record<PlaceId | 'gate' | 'archive' | 'beacon', L> = {
-  gate: { en: 'A dark fortress with two tall iron doors. Green light shines through the gap.', fr: 'Une forteresse sombre avec deux hautes portes de fer. Une lumière verte passe entre elles.' },
+  gate: { en: 'A dark fortress with two tall iron doors. A masked ruler in a green cloak stands before them and holds a small wheel of light.', fr: 'Une forteresse sombre avec deux hautes portes de fer. Un souverain masqué, en cape verte, se tient devant et porte une petite roue de lumière.' },
   vault: { en: 'A round vault door. A small machine throws coins into it.', fr: 'Une porte de coffre ronde. Une petite machine y lance des pièces.' },
   maze: { en: 'Three rooms in a row. Visitors walk through while iron guards check them.', fr: 'Trois salles à la suite. Des visiteurs avancent et des gardes de fer les contrôlent.' },
   city: { en: 'A small city with four districts that can light up.', fr: "Une petite ville avec quatre quartiers qui peuvent s'allumer." },

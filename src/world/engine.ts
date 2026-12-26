@@ -1,5 +1,4 @@
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Lang } from '@/lib/data'
 import { STATIONS, get, listen, set, type StationId } from '@/lib/bus'
 import { bezel } from './bezel'
@@ -68,7 +67,11 @@ function measure() {
   }
 }
 
-export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
+/** Lets the browser paint and answer input between two heavy steps. */
+const rest = () => new Promise<void>((r) => { setTimeout(r, 0) })
+
+/** Builds the world in slices, so the page stays responsive. Resolves with the function that stops it. */
+export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() => void> {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false })
   const gl = renderer.getContext()
   const info = gl.getExtension('WEBGL_debug_renderer_info')
@@ -85,7 +88,9 @@ export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFShadowMap
   renderer.info.autoReset = false
+  await rest()
   U.uNoise.value = makeNoise()
+  await rest()
 
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.5, 700)
   const sky = new THREE.Mesh(new THREE.SphereGeometry(300, 32, 20), skyMaterial())
@@ -94,11 +99,18 @@ export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
   const mist = new THREE.Mesh(new THREE.CircleGeometry(420, 48).rotateX(-Math.PI / 2), mistMaterial())
   mist.position.y = -15
   const dust = embers(touch ? 130 : 260, new THREE.Vector3(60, 34, 60))
-  const heart = core(), doors = gate(), guide = bezel()
+  await rest()
+  const heart = core()
+  await rest()
+  const doors = gate()
+  await rest()
+  const guide = bezel()
+  const far = horizon()
+  await rest()
   doors.group.position.set(Math.sin(GATE_A) * GATE_R, 0, Math.cos(GATE_A) * GATE_R)
   doors.group.rotation.y = GATE_A
   cam.add(guide.group)
-  scene.add(sky, mist, dust, heart.group, doors.group, horizon(), cam)
+  scene.add(sky, mist, dust, heart.group, doors.group, far, cam)
 
   // Light: one moon or sun that travels with the wheel, one cold edge from the core, soft sky.
   const key = new THREE.DirectionalLight(0xffffff, 1), rim = new THREE.DirectionalLight(0xffffff, 1), hemi = new THREE.HemisphereLight()
@@ -111,26 +123,15 @@ export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
   const C = (n: number) => new THREE.Color(n)
   const L = { key: [C(0xdfe9e6), C(0xfff0d2)], rim: [C(0x37d391), C(0xbfe6d2)], up: [C(0x4a6660), C(0xdfeae6)], low: [C(0x07120e), C(0xb9b59f)] }
 
-  // Reflections for the metal: a tiny studio per theme, rendered once.
-  const pm = new THREE.PMREMGenerator(renderer)
-  const studio = (day: boolean) => {
-    const s = new THREE.Scene()
-    s.background = C(day ? 0xaebdb4 : 0x06120e)
-    const card = (c: number, k: number, x: number, y: number, z: number, w: number, h: number) => {
-      const m = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.4, 1, 0.1), new THREE.MeshBasicMaterial({ color: C(c).multiplyScalar(k) }))
-      m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m)
-    }
-    card(day ? 0xfff6e2 : 0xe6e2d2, day ? 5 : 4, -5, 7, 5, 6, 4)
-    card(day ? 0xdff0ea : 0x2fe38f, day ? 2 : 2, 0, 2, -9, 7, 3)
-    card(day ? 0xffffff : 0xd3b06a, day ? 2 : 1.6, 9, 1, 3, 2, 6)
-    const t = pm.fromScene(s, 0.03).texture
-    s.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); o.material.dispose() } })
-    return t
-  }
-  const envs = [studio(false), studio(true)]
-  pm.dispose()
 
   const post = new Post(touch ? 2 : 4)
+  /** Compile for the buffer we really draw into. For the canvas it would all be compiled a second time. */
+  const prepare = (o: THREE.Object3D, into?: THREE.Scene) => {
+    renderer.setRenderTarget(post.scene)
+    const done = renderer.compileAsync(o, cam, into)
+    renderer.setRenderTarget(null)
+    return done.catch(() => null)
+  }
   // Quality steps down when frames drop. It never climbs back, so it cannot flicker between two looks.
   const TIERS = [
     { px: 2.0e6, bloom: true, shadow: 1 },
@@ -172,7 +173,7 @@ export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
       p.update(clock, 0.016)
       calm = 0
       // Shaders first, then the scene: no stutter in the middle of a journey.
-      return renderer.compileAsync(p.group, cam, scene).then(() => {
+      return prepare(p.group, scene).then(() => {
         if (dead) return
         scene.add(p.group)
         places.set(id, p)
@@ -253,8 +254,6 @@ export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
     if (still) U.uDay.value = want
     else U.uDay.value += THREE.MathUtils.clamp(want - U.uDay.value, -dt / 1.5, dt / 1.5)
     const raw = U.uDay.value, day = ease(raw), swap = Math.abs(raw - 0.5) * 2
-    scene.environment = envs[raw > 0.5 ? 1 : 0]
-    scene.environmentIntensity = lerp(0.55, 0.62, day) * (0.25 + 0.75 * swap)
     key.color.lerpColors(L.key[0], L.key[1], day)
     key.intensity = lerp(3.6, 3.0, day) * (0.12 + 0.88 * swap)
     rim.color.lerpColors(L.rim[0], L.rim[1], day)
@@ -276,14 +275,18 @@ export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
     }
     rim.position.set(0, 26, 0)
     rim.target.position.copy(focus)
-    lamp.position.set(Math.sin(fa) * (fr + 5), 5, Math.cos(fa) * (fr + 5))
-    lamp.intensity = lerp(outside ? 30 : 9, 0, day)
+    // Outside, this light stands to one side of the Regent and shapes the armour.
+    const la = fa + (outside ? 0.055 : 0), lr = fr + (outside ? 23 : 5)
+    lamp.position.set(Math.sin(la) * lr, outside ? 10 : 5, Math.cos(la) * lr)
+    lamp.color.set(outside ? 0xd5efe2 : 0x2fe38f)
+    lamp.intensity = lerp(outside ? 48 : 9, 0, day)
 
     // places
     heart.turn(p)
     heart.update(clock, dt)
     doors.group.visible = p < 1.4 || p > LAST - 1
     doors.open(p > 0.02 ? Math.max(0.12, ease(p / 0.34)) : 0)
+    doors.watch(ptr.x - 0.3, ptr.y)
     if (doors.group.visible) doors.update(clock, dt)
     const here = Math.round(p)
     STATIONS.forEach((id, i) => {
@@ -343,7 +346,9 @@ export function start(canvas: HTMLCanvasElement, lang: Lang): () => void {
   canvas.addEventListener('webglcontextrestored', back)
   size()
   // Compile the shaders off the main path where the browser can, then begin.
-  renderer.compileAsync(scene, cam).then(wake, wake)
+  await prepare(scene)
+  await post.prepare(renderer)
+  wake()
   Object.assign(canvas, { stats: () => ({ tier, p, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, w: renderer.domElement.width, chip }) })
 
   return () => {

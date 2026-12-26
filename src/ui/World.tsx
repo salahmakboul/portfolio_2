@@ -29,7 +29,11 @@ export function World({ lang }: { lang: Lang }) {
     let stop: (() => void) | undefined, dead = false
     const begin = () => {
       import('@/world/engine')
-        .then((m) => { if (!dead && canvas.current) stop = m.start(canvas.current, lang) })
+        .then(async (m) => {
+          if (dead || !canvas.current) return
+          const end = await m.start(canvas.current, lang)
+          if (dead) end(); else stop = end
+        })
         .catch((e: unknown) => { console.warn('3D world unavailable:', e); set({ worldFailed: true }) })
     }
     const idle = 'requestIdleCallback' in window
