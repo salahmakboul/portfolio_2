@@ -1,169 +1,62 @@
-import { PROJECTS, STACK, JOURNEY, SERVICES, EMAIL, GITHUB_URL } from '@/lib/data'
+import { ARCHIVE, LANGUAGES, PERSON, PROJECTS, SKILLS, STUDIES, type Lang } from './data'
 
-export type ChipAction =
-  | { kind: 'prompt'; value: string }
-  | { kind: 'scroll'; value: string }
-  | { kind: 'link'; value: string }
+/** Bezel's answers: plain keyword matching over data.ts. No model, no network. It says so when asked. */
+export type Reply = { text: string; links: { label: string; href: string }[] }
 
-export type Chip = { label: string; action: ChipAction }
-
-export type AiReply = { text: string; chips: Chip[] }
-
-const MANIFESTO =
-  'I started with a shop page. Eleven months later I was rewriting the Bluetooth audio stack in user-mode C++. I don’t wait for permission from frameworks — when the abstraction leaks, I open the socket. Interfaces should breathe. Software should feel inevitable.'
-
-const PRINCIPLES = [
-  { t: 'Open the socket', d: 'Abstractions leak. When they do, he doesn’t patch around them — he rewrites the layer underneath.' },
-  { t: 'Motion is meaning', d: 'Animation isn’t decoration. It’s how software tells you what it’s doing, where you are, what comes next.' },
-  { t: 'Ship, then sharpen', d: 'A real thing in the world beats a perfect thing in a folder. Every project shipped.' },
-]
-
-const norm = (s: string) => s.toLowerCase().trim()
-
-const findProject = (q: string) =>
-  PROJECTS.find((p) => {
-    const hay = `${p.title} ${p.id} ${p.tagline}`.toLowerCase()
-    return q.split(/\s+/).some((w) => w.length > 3 && hay.includes(w))
-  })
-
-const SUGGESTIONS: Chip[] = [
-  { label: 'What has Salah built?', action: { kind: 'prompt', value: 'What has Salah built?' } },
-  { label: 'Show me his strongest project', action: { kind: 'prompt', value: 'Show me his strongest project' } },
-  { label: 'How does he approach engineering?', action: { kind: 'prompt', value: 'How does he approach engineering?' } },
-  { label: 'Explore his GitHub', action: { kind: 'prompt', value: 'Explore his GitHub' } },
-]
-
-function projectsOverview(): AiReply {
-  const list = PROJECTS.slice(0, 4)
-    .map((p) => `• ${p.title} — ${p.tagline}`)
-    .join('\n')
-  return {
-    text: `Six shipped builds, spanning raw systems work to full-stack apps. A few highlights:\n\n${list}\n\nWant the deep-dive on one of them?`,
-    chips: [
-      { label: 'Strongest project', action: { kind: 'prompt', value: 'Show me his strongest project' } },
-      { label: 'See all in Works', action: { kind: 'scroll', value: '#works' } },
-    ],
-  }
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+const has = (q: string, words: string[]) => words.some((w) => new RegExp(`(^|[^a-z0-9])${w}`).test(q))
+const KEYS: Record<string, string[]> = {
+  vault: ['call4', 'payment', 'paiement', 'crash', 'coin', 'vault', 'coffre'],
+  maze: ['mock', 'heist', 'fraud', 'thief', 'thieves', 'voleur', 'maze', 'labyrinthe', 'bank', 'banque'],
+  city: ['madina', 'city', 'ville', 'urban', 'hackathon'],
+  academy: ['estl', 'academ', 'spring', 'platform', 'plateforme'],
+  desert: ['sahar', 'travel', 'voyage', 'intern', 'desert', 'n8n'],
 }
 
-function strongestProject(): AiReply {
-  const p = PROJECTS[0]
+export const greeting = (l: Lang): Reply => ({
+  text: l === 'fr'
+    ? "Je suis Bezel, le guide. Je suis scripté, pas une IA en direct : je réponds avec les textes de ce site."
+    : 'I am Bezel, the guide. I am scripted, not a live AI: I answer from the text of this site.',
+  links: [],
+})
+export const suggestions = (l: Lang) =>
+  l === 'fr' ? ['Qui est Salah ?', 'Ses projets', 'Compétences', 'Disponibilité'] : ['Who is Salah?', 'Projects', 'Skills', 'Availability']
+
+export function answer(input: string, l: Lang): Reply {
+  const q = norm(input)
+  const mail = { label: PERSON.email, href: `mailto:${PERSON.email}` }
+  // Availability before projects: "stage" / "internship" usually means "can we hire you?"
+  if (has(q, ['availab', 'dispo', 'hire', 'recrut', 'internship', 'stage', 'remote', 'teletravail', 'when can']))
+    return { text: `${PERSON.status[l]}. ${PERSON.place[l]}.`, links: [mail, { label: l === 'fr' ? 'Stage précédent : Sahariano Travel' : 'Past internship: Sahariano Travel', href: '#desert' }] }
+  for (const p of PROJECTS)
+    if (has(q, [norm(p.name), ...KEYS[p.id]]))
+      return {
+        text: [`${p.name}: ${p.line[l]}`, ...p.facts.map((f) => f[l]), p.note?.[l]].filter(Boolean).join(' '),
+        links: [{ label: p.place[l], href: `#${p.id}` }, ...p.links.map((k) => ({ label: k.label[l], href: k.href }))],
+      }
+  for (const a of ARCHIVE)
+    if (has(q, [norm(a.name), norm(a.name).split(' ')[0]]))
+      return { text: `${a.name}: ${a.line[l]}`, links: [{ label: 'GitHub', href: a.href }] }
+  const skill = SKILLS.find((s) => has(q, [norm(s.name).replace(/[+]/g, '\\+')]))
+  if (skill) return { text: `${skill.name}: ${skill.usedIn.join(', ')}.`, links: [] }
+  if (has(q, ['contact', 'mail', 'linkedin', 'reach', 'joindre', 'ecrire', 'github']))
+    return { text: PERSON.email, links: [mail, { label: 'LinkedIn', href: PERSON.linkedin }, { label: 'GitHub', href: PERSON.github }] }
+  if (has(q, ['skill', 'compet', 'stack', 'tech', 'know']))
+    return { text: SKILLS.slice(0, 9).map((s) => `${s.name} (${s.usedIn[0]})`).join(', ') + '.', links: [] }
+  if (has(q, ['stud', 'school', 'educ', 'etud', 'form', 'ecole', 'univers', 'dut', 'bachelor', 'diplom']))
+    return { text: STUDIES.map((s) => `${s.title[l]}, ${s.date[l]}`).join('. ') + '.', links: [] }
+  if (has(q, ['langu', 'speak', 'parle', 'french', 'english', 'arab', 'francais', 'anglais']))
+    return { text: LANGUAGES.map((x) => `${x.name[l]}: ${x.level[l]}`).join('. ') + '.', links: [] }
+  if (has(q, ['project', 'projet', 'work', 'travail', 'built', 'build']))
+    return {
+      text: PROJECTS.map((p) => p.name).join(', ') + '.',
+      links: PROJECTS.map((p) => ({ label: p.name, href: `#${p.id}` })),
+    }
+  if (has(q, ['who', 'qui', 'salah', 'about', 'propos']))
+    return { text: `${PERSON.name}, ${PERSON.title[l]}. ${PERSON.pitch[l]} ${PERSON.status[l]}.`, links: [mail] }
+  if (has(q, ['you', 'tu ', 'bezel', 'real', 'robot', 'bot', 'ia', 'ai', 'hello', 'hi', 'bonjour', 'salut', 'salam'])) return greeting(l)
   return {
-    text: `The Virtual A2DP Driver is the one that shows the most range — a Windows Bluetooth audio driver rewritten from scratch in user-mode C++ because the OS driver failed silently. Raw L2CAP sockets, a hand-written AVDTP state machine, an SBC encoder, WASAPI capture — no OS driver involved at all.\n\n"${p.challenges[0]}"`,
-    chips: [
-      { label: 'Open the project', action: { kind: 'scroll', value: '#works' } },
-      { label: 'View repo', action: { kind: 'link', value: p.repo } },
-      { label: 'His engineering approach', action: { kind: 'prompt', value: 'How does he approach engineering?' } },
-    ],
+    text: l === 'fr' ? "Je n'ai pas cette réponse dans mes textes. Le mieux est d'écrire à Salah." : 'I do not have that in my notes. The best way is to write to Salah.',
+    links: [mail],
   }
-}
-
-function projectDetail(p: (typeof PROJECTS)[number]): AiReply {
-  return {
-    text: `${p.title} (${p.year}) — ${p.tagline}\n\n${p.overview}\n\nStack: ${p.stack.join(', ')}. Status: ${p.status}.`,
-    chips: [
-      { label: 'View repo', action: { kind: 'link', value: p.repo } },
-      { label: 'See it in Works', action: { kind: 'scroll', value: '#works' } },
-      { label: 'What else did he build?', action: { kind: 'prompt', value: 'What has Salah built?' } },
-    ],
-  }
-}
-
-function engineeringApproach(): AiReply {
-  const principles = PRINCIPLES.map((p) => `• ${p.t} — ${p.d}`).join('\n')
-  return {
-    text: `In his own words: “${MANIFESTO}”\n\nThree principles guide the work:\n\n${principles}`,
-    chips: [
-      { label: 'Read the manifesto', action: { kind: 'scroll', value: '#manifesto' } },
-      { label: 'What has he built?', action: { kind: 'prompt', value: 'What has Salah built?' } },
-    ],
-  }
-}
-
-function githubReply(): AiReply {
-  return {
-    text: `Salah's GitHub is where the actual code lives — 16 public repos, active weekly. It's the fastest way to see real commits, not just the highlight reel on this page.`,
-    chips: [
-      { label: 'Open GitHub profile', action: { kind: 'link', value: GITHUB_URL } },
-      { label: 'See activity here', action: { kind: 'scroll', value: '#stack' } },
-    ],
-  }
-}
-
-function stackReply(): AiReply {
-  const top = [...STACK].sort((a, b) => b.level - a.level).slice(0, 6)
-  const list = top.map((s) => `${s.name} (${s.level}%)`).join(', ')
-  return {
-    text: `Strongest tools right now: ${list}. The range runs from raw systems protocols (L2CAP, AVDTP, WASAPI) to full-stack web (Django, React, WebSockets).`,
-    chips: [
-      { label: 'See the full arsenal', action: { kind: 'scroll', value: '#stack' } },
-      { label: 'What has he built with it?', action: { kind: 'prompt', value: 'What has Salah built?' } },
-    ],
-  }
-}
-
-function journeyReply(): AiReply {
-  const first = JOURNEY[0]
-  const last = JOURNEY[JOURNEY.length - 1]
-  return {
-    text: `The timeline runs from "${first.title}" (${first.date}) to "${last.title}" (${last.date}) — eleven months from a hand-rolled shop page to rewriting a Bluetooth audio stack in user-mode C++. Steady escalation, no detours.`,
-    chips: [
-      { label: 'See the full journey', action: { kind: 'scroll', value: '#journey' } },
-      { label: 'His strongest project', action: { kind: 'prompt', value: 'Show me his strongest project' } },
-    ],
-  }
-}
-
-function servicesReply(): AiReply {
-  const list = SERVICES.map((s) => `• ${s.title} — ${s.claim}`).join('\n')
-  return {
-    text: `Where Salah focuses:\n\n${list}`,
-    chips: [{ label: 'Get in touch', action: { kind: 'scroll', value: '#contact' } }],
-  }
-}
-
-function contactReply(): AiReply {
-  return {
-    text: `Salah is currently accepting select projects. Fastest ways to reach him: email at ${EMAIL}, or straight through GitHub.`,
-    chips: [
-      { label: 'Open contact form', action: { kind: 'scroll', value: '#contact' } },
-      { label: 'Open GitHub', action: { kind: 'link', value: GITHUB_URL } },
-    ],
-  }
-}
-
-function fallback(): AiReply {
-  return {
-    text: `Not sure I have grounded info on that one — but I know his projects, stack, GitHub activity, timeline and engineering approach in detail. Try one of these:`,
-    chips: SUGGESTIONS,
-  }
-}
-
-export function greeting(): AiReply {
-  return {
-    text: `Hi — I'm SalahAI, a guide to Salah's work here on the portfolio. Ask me about his projects, stack, GitHub, or how he thinks about engineering.`,
-    chips: SUGGESTIONS,
-  }
-}
-
-export function answer(raw: string): AiReply {
-  const q = norm(raw)
-  if (!q) return fallback()
-
-  const project = findProject(q)
-  if (project && /project|built|build|show|tell|about/.test(q)) return projectDetail(project)
-  if (project) return projectDetail(project)
-
-  if (/strongest|best|favorite|favourite|proudest|flagship|impressive/.test(q)) return strongestProject()
-  if (/what.*(built|build|made|shipped|projects?)|projects?.*(list|show)/.test(q)) return projectsOverview()
-  if (/approach|philosophy|principle|methodology|think(s)? about engineering|engineer(ing)? style/.test(q)) return engineeringApproach()
-  if (/github/.test(q)) return githubReply()
-  if (/stack|tech(nolog(y|ies))?|language|tool|skill/.test(q)) return stackReply()
-  if (/journey|timeline|experience|when.*(start|began)|history|how long/.test(q)) return journeyReply()
-  if (/service|offer|help with|hire.*for|available for/.test(q)) return servicesReply()
-  if (/contact|hire|email|reach|work with|available/.test(q)) return contactReply()
-  if (/^(hi|hey|hello|yo|sup)\b/.test(q)) return greeting()
-  if (/who (is|are you)|about salah|about you/.test(q)) return engineeringApproach()
-
-  return fallback()
 }

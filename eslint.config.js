@@ -20,4 +20,6 @@ export default defineConfig([
       globals: globals.browser,
     },
   },
+  // The server entry and the panel table export more than components on purpose.
+  { files: ['src/entry-server.tsx', 'src/ui/panels.tsx'], rules: { 'react-refresh/only-export-components': 'off' } },
 ])
