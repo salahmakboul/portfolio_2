@@ -39,15 +39,16 @@ function Maze({ lang }: P) {
         <input type="range" min={0} max={10} value={strict} onChange={(e) => setStrict(+e.target.value)} aria-valuetext={`${strict} / 10`} />
         <span className="ends"><small>{MAZE.soft[lang]}</small><small>{MAZE.hard[lang]}</small></span>
       </label>
-      <Meter label={MAZE.thieves[lang]} n={m.thievesStopped} of={m.thieves} />
+      <Meter label={MAZE.thieves[lang]} n={m.thievesStopped} of={m.thieves} thief />
       <Meter label={MAZE.honest[lang]} n={m.honestStopped} of={m.honest} bad />
       <p className="say" aria-live="polite">{msg[lang]}</p>
     </>
   )
 }
-const Meter = ({ label, n, of, bad }: { label: string; n: number; of: number; bad?: boolean }) => (
-  <p className={bad ? 'meter bad' : 'meter'}>
-    <span>{label}</span><b>{n}/{of}</b>
+const Meter = ({ label, n, of, bad, thief }: { label: string; n: number; of: number; bad?: boolean; thief?: boolean }) => (
+  <p className={`meter${bad ? ' bad' : ''}${thief ? ' thief' : ''}`}>
+    {/* the same two shapes as in the maze */}
+    <span><svg viewBox="0 0 16 22" aria-hidden="true">{thief ? <path d="M8 5l6 8-6 9-6-9zM8 0l3 3.5-3 3.5-3-3.5z" /> : <path d="M8 0a4 4 0 0 1 2.5 7L14 22H2L5.5 7A4 4 0 0 1 8 0z" />}</svg>{label}</span><b>{n}/{of}</b>
     <i aria-hidden="true"><i style={{ transform: `scaleX(${n / of})` }} /></i>
   </p>
 )
@@ -67,7 +68,7 @@ function City({ lang }: P) {
         {a ? (
           <>
             <p lang={a.lang} dir={a.lang === 'ar' ? 'rtl' : 'ltr'}>{a.a}</p>
-            {a.s ? <p className="source">{CITY.source[lang]}: <bdi lang={a.lang}>{a.s}</bdi></p> : <p className="source bad">{CITY.none[lang]}</p>}
+            {a.s ? <p className="source">{CITY.source[lang]}{lang === 'fr' ? '\u00a0:' : ':'} <bdi lang={a.lang}>{a.s}</bdi></p> : <p className="source bad">{CITY.none[lang]}</p>}
           </>
         ) : <p>{CITY.wait[lang]}</p>}
       </div>
@@ -127,7 +128,7 @@ export function Archive({ lang }: P) {
       <div className="say" aria-live="polite">
         <p>{a.line[lang]}</p>
         <p className="tech">{a.tech.join(', ')}</p>
-        <p className="links"><a href={a.href} target="_blank" rel="noreferrer">{UI.code[lang]}: {a.name}</a></p>
+        <p className="links"><a href={a.href} target="_blank" rel="noreferrer">{UI.code[lang]}{lang === 'fr' ? '\u00a0:' : ':'} {a.name}</a></p>
       </div>
     </>
   )

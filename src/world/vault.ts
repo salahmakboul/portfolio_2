@@ -21,8 +21,8 @@ export default function vault(): Place {
     k.add(new THREE.CylinderGeometry(4.5, 4.5, 0.6, 40), 'black', [0, 6.6, -3.7], { r: [Math.PI / 2, 0, 0], shade: 0 })
     for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; k.ball('gold', 0.17, Math.cos(a) * 4.7, 6.6 + Math.sin(a) * 4.7, -2.8) }
     // the ledger table: what was really paid lies here for everyone to see
-    k.box('dark', 5.6, 1.1, 2.4, 0, 0, 1.5).box('smooth', 6, 0.25, 2.8, 0, 1.1, 1.5)
-    for (const s of [-1, 1]) k.ring('gold', 0.86, 0.06, [s * 1.35, 1.38, 1.5], { r: [Math.PI / 2, 0, 0], seg: 30 })
+    k.box('dark', 6.6, 1.5, 2.6, 0, 0, 1.7).box('smooth', 7, 0.25, 3, 0, 1.5, 1.7)
+    for (const s of [-1, 1]) k.ring('gold', 1.16, 0.07, [s * 1.65, 1.78, 1.7], { r: [Math.PI / 2, 0, 0], seg: 30 })
     k.box('iron', 1.6, 1.5, 0.7, 0, 1.6, -2.4)
   }))
   group.add(kit((k) => {
@@ -57,16 +57,21 @@ export default function vault(): Place {
 
   const coin = () => {
     const c = kit((k) => {
-      k.cyl('coin', 0.78, 0.78, 0.2, 0, -0.1, 0, 28, { shade: 0 }).ring('gold', 0.74, 0.07, [0, 0, 0], { r: [Math.PI / 2, 0, 0], seg: 28 })
-      k.box('gold', 0.5, 0.26, 0.5, 0, -0.13, 0, { r: [0, Math.PI / 4, 0], shade: 0 })
+      k.cyl('coin', 1.04, 1.04, 0.26, 0, -0.13, 0, 28, { shade: 0 }).ring('gold', 0.98, 0.09, [0, 0, 0], { r: [Math.PI / 2, 0, 0], seg: 28 })
+      k.box('gold', 0.66, 0.34, 0.66, 0, -0.17, 0, { r: [0, Math.PI / 4, 0], shade: 0 })
     })
     group.add(c)
     return c
   }
   const coins = [coin(), coin()]
   const HAND = new THREE.Vector3(-3.6, 3.1, 4.6), SLOT = new THREE.Vector3(0, 6.6, -1.8)
-  const REST = [new THREE.Vector3(-1.35, 1.48, 1.5), new THREE.Vector3(1.35, 1.48, 1.5)]
+  const REST = [new THREE.Vector3(-1.65, 1.92, 1.7), new THREE.Vector3(1.65, 1.92, 1.7)]
   const WAIT = new THREE.Vector3(-4.3, 0.12, 6.2)
+
+  // the second place at the table turns red when a payment that nobody approved lands on it
+  const alarm = stuff({ power: 0 })
+  const ring = kit((k) => { k.ring('red', 1.34, 0.07, [1.65, 1.8, 1.7], { r: [Math.PI / 2, 0, 0], seg: 36 }) }, alarm)
+  group.add(ring)
 
   // the protection: a ring of emerald light that rises in front of the vault
   const shield = kit((k) => { k.gear('glow', 4.1, 0.12, 30, [0, 0, 0], { r: [Math.PI / 2, 0, 0], hole: 3.45, spokes: 0 }).ring('gold', 3.3, 0.07, [0, 0, 0], { seg: 48 }) })
@@ -129,6 +134,9 @@ export default function vault(): Place {
       const down = phase === 'crashed' ? ease(since / 0.25) * (1 - ease((since - 1) / 0.5)) : 0
       agent.rotation.z = down * 0.42
       agent.position.y = down * -0.1
+      const wrong = phase === 'done' && !v.guard && since > 1.5
+      alarm.power.value = toward(alarm.power.value, wrong ? 1.3 + Math.sin(t * 6) * 0.5 : 0, 8, dt)
+      ring.visible = alarm.power.value > 0.1
       const flick = crash > 0 ? (Math.sin(t * 61) * Math.sin(t * 37) > 0.1 ? 0.9 : 0.05) : 1
       lights.power.value = toward(lights.power.value, crash > 0.35 ? flick * 0.5 : 1, 25, dt)
       agentLight.power.value = crash > 0 ? flick : 1.2

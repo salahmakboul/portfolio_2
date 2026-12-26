@@ -46,7 +46,10 @@ export function World({ lang }: { lang: Lang }) {
     const find = () => {
       const mid = scrollY + innerHeight / 2
       const at = STATIONS.filter((id) => (document.getElementById(id)?.offsetTop ?? Infinity) <= mid).pop() ?? 'gate'
-      if (at !== get().station) set({ station: at })
+      if (at === get().station) return
+      set({ station: at })
+      // A shared or reloaded link opens where the visitor really was.
+      history.replaceState(null, '', at === 'gate' ? location.pathname + location.search : `#${at}`)
     }
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
@@ -72,7 +75,7 @@ export function World({ lang }: { lang: Lang }) {
     document.addEventListener('click', link)
     const from = location.hash.slice(1) as StationId
     if (STATIONS.includes(from)) requestAnimationFrame(() => goTo(from))
-    find()
+    else find()
     return () => { removeEventListener('scroll', find); removeEventListener('keydown', key); document.removeEventListener('click', link) }
   }, [])
 
@@ -142,12 +145,12 @@ export function World({ lang }: { lang: Lang }) {
               <a href={PERSON.github} target="_blank" rel="noreferrer">GitHub</a>
             </p>
             <p className="status"><i aria-hidden="true" />{PERSON.status[lang]}. {PERSON.place[lang]}.</p>
-            <details>
+            <details name="about">
               <summary>{UI.studies[lang]}, {UI.languages[lang].toLowerCase()}</summary>
               {STUDIES.map((s) => <p key={s.title.en}><strong>{s.title[lang]}</strong><br /><span className="meta">{s.place}, {s.date[lang]}</span></p>)}
               <p>{LANGUAGES.map((x) => `${x.name[lang]}: ${x.level[lang]}`).join('. ')}.</p>
             </details>
-            <details>
+            <details name="about">
               <summary>{UI.skills[lang]}</summary>
               <Skills lang={lang} />
             </details>

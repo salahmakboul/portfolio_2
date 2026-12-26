@@ -63,7 +63,7 @@ export default function maze(): Place {
   const honestG = mold((k) => { k.cyl('ghost', 0.12, 0.36, 0.85, 0, 0, 0, 12).ball('ghost', 0.25, 0, 1.05, 0) })
   const thiefG = mold((k) => {
     k.add(new THREE.OctahedronGeometry(0.42), 'red', [0, 0.52, 0], { flat: true, s: [1, 1.2, 1] }).add(new THREE.OctahedronGeometry(0.24), 'red', [0, 1.2, 0], { flat: true })
-    k.box('coin', 0.34, 0.24, 0.34, 0.36, 0.5, 0.1)
+    k.add(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 14), 'coin', [0.42, 0.62, 0.12], { r: [1.2, 0, 0.3], shade: 0 })
   })
   const N = VISITORS.length, look = stuff()
   const honest = new THREE.InstancedMesh(honestG, look, N), thief = new THREE.InstancedMesh(thiefG, look, N)
@@ -86,7 +86,7 @@ export default function maze(): Place {
           if (was < check && c.u >= check && stopped(c.v, strict)) { c.caught = true; c.out = 0; c.u = check; guards[c.post].hit.v = 6 }
           if (c.u >= 1) c.u -= 1
         } else {
-          c.out += dt * 0.55
+          c.out += dt * 0.36
           if (c.out > 1) { c.caught = false; c.u = 0; c.out = 0 }
         }
         path.getPointAt(Math.min(c.u, 1), P); path.getTangentAt(Math.min(c.u, 1), D)

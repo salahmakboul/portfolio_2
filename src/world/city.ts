@@ -14,7 +14,7 @@ export default function city(): Place {
     k.box('smooth', 1.5, 0.06, 20, 0, 0, 0, { shade: 0 }).box('smooth', 20, 0.06, 1.5, 0, 0, 0.1, { shade: 0 })
     // the old gate in the middle of town, where the streets meet
     for (const s of [-1, 1]) k.box('dark', 0.7, 3, 1.1, s * 1.15, 0, 0.1)
-    k.box('stone', 3.4, 1, 1.4, 0, 2.7, 0.1).box('gold', 3.6, 0.16, 1.6, 0, 3.7, 0.1)
+    k.box('stone', 3.4, 1, 1.4, 0, 2.7, 0.1).box('dark', 3.6, 0.2, 1.6, 0, 3.7, 0.1)
   }))
   const districts = CENTRE.map(([cx, cz], q) => {
     const lit = stuff({ power: 0.25 }), g = new THREE.Group()
@@ -59,7 +59,7 @@ export default function city(): Place {
       glass.box('glow', 2.6, 0.08, 0.08, 0, 0.6, 0.95)
     }
     g.add(walls.build(), glass.build(lit))
-    const mat = beamMaterial(0x2fe38f, 0x0b8a56, 0)
+    const mat = beamMaterial(0xf0bd62, 0xb87a14, 0)
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.1, 15, 28, 1, true), mat)
     beam.position.y = 7.4
     g.add(beam)
@@ -97,8 +97,8 @@ export default function city(): Place {
         const e = d.up.to(on ? 1 : 0, dt)
         // while it searches, the ring lights each district for a moment, then lets it go dark
         const pass = none ? Math.max(0, 1 - Math.abs(since * 5.5 - Math.hypot(d.g.position.x, d.g.position.z)) / 2.5) : 0
-        d.lit.power.value = toward(d.lit.power.value, on ? 1.5 : pass > 0.1 ? 0.9 : q < 0 ? 0.42 + 0.14 * Math.sin(t * 0.8 + i * 1.6) : 0.07, on ? 5 : 7, dt)
-        d.mat.k.value = Math.max(0, e) * 0.34
+        d.lit.power.value = toward(d.lit.power.value, on ? 2.3 : pass > 0.1 ? 0.9 : q < 0 ? 0.42 + 0.14 * Math.sin(t * 0.8 + i * 1.6) : 0.07, on ? 5 : 7, dt)
+        d.mat.k.value = Math.max(0, e) * 0.5
         d.beam.scale.y = Math.max(0.01, e)
         d.beam.position.y = 7.4 * Math.max(0.01, e)
         d.g.position.y = e * 0.35
@@ -108,7 +108,7 @@ export default function city(): Place {
       page.visible = has && l > 0.02
       if (has) {
         const [x, z] = CENTRE[q]
-        page.position.set(x * 0.9, 1 + l * 6.6 + Math.sin(t * 1.3) * 0.12, z + 0.6)
+        page.position.set(x * 0.9, 1 + l * 5.2 + Math.sin(t * 1.3) * 0.12, z + 0.6)
         page.scale.setScalar(Math.max(0.01, l))
         page.rotation.y = Math.sin(t * 0.7) * 0.25 + (1 - Math.min(1, l)) * 5
       }

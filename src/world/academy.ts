@@ -48,6 +48,9 @@ export default function academy(lang: Lang): Place {
       for (const y of [0.4, 1.3, 2.1]) k.box('gold', 1.5, 0.12, 0.08, 0, y, 2.04)
       k.ring('gold', 0.24, 0.05, [0, 1.15, 2.08], { seg: 16 })
     })
+    const no = stuff({ power: 0 })
+    const bar = kit((k) => { k.box('red', 1.5, 0.14, 0.12, 0, 1.25, 2.14, { r: [0, 0, 0.5] }).box('red', 0.9, 0.16, 0.16, 0, 3.02, 2.2) }, no)
+    g.add(bar)
     // the bridge slides out of the tower toward the court
     const span = len - 2.1 - 4.1
     const bridge = kit((k) => {
@@ -62,7 +65,7 @@ export default function academy(lang: Lang): Place {
     sign.position.set(x, h * 0.55 + 1.2, z)
     sign.position.addScaledVector(new THREE.Vector3(dx, 0, dz).normalize(), 2.6)
     group.add(sign)
-    return { g, lit, door, bridge, reach: new Spring(0, 42, 8), rise: new Spring(0, 50, 10), sign, wait: 0 }
+    return { g, lit, no, bar, door, bridge, reach: new Spring(0, 42, 8), rise: new Spring(0, 50, 10), sign, wait: 0 }
   })
   // the visitor: one small figure that walks to the door it may open
   const who = kit((k) => { k.cyl('coin', 0.13, 0.38, 0.95, 0, 0, 0, 12).ball('coin', 0.27, 0, 1.15, 0) })
@@ -88,7 +91,9 @@ export default function academy(lang: Lang): Place {
         // it folds up into its frame, so nothing sticks out above
         w.door.position.y = d * 2.5
         w.door.scale.y = Math.max(0.04, 1 - d * 0.95)
-        w.lit.power.value = toward(w.lit.power.value, on ? 1.15 : 0.04, 5, dt)
+        w.lit.power.value = toward(w.lit.power.value, on ? 1.9 : 0.04, 5, dt)
+        w.no.power.value = toward(w.no.power.value, role !== 'none' && !on ? 0.9 : 0, 6, dt)
+        w.bar.visible = w.no.power.value > 0.2
         w.sign.material.opacity = toward(w.sign.material.opacity, on || role === 'none' ? 1 : 0.35, 6, dt)
       })
       // it visits its open doors in turn

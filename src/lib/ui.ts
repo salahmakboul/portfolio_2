@@ -94,7 +94,7 @@ export const CITY = {
     { lang: 'ar', q: 'ما هو عرض الشارع الرئيسي؟', a: 'عرض الشارع الرئيسي 20 مترا.', s: 'تصميم مدينة خيالي، المادة 3' },
     { lang: 'en', q: 'Will there be a metro here in 2040?', a: 'I found no proof of this in the documents, so I will not guess.', s: '' },
   ],
-  itemsFr: { q: 'Y aura-t-il un métro ici en 2040 ?', a: "Je n'ai trouvé aucune preuve dans les documents, donc je ne devine pas." },
+  itemsFr: { q: 'Y aura-t-il un métro ici en 2040\u00a0?', a: "Je n'ai trouvé aucune preuve dans les documents, donc je ne devine pas." },
 } as const
 
 export const ACADEMY = {
@@ -126,9 +126,9 @@ export const DESERT = {
   end: { en: 'The assistant stops here. The traveller pays, not the machine.', fr: "L'assistant s'arrête ici. C'est le voyageur qui paie, pas la machine." },
   /** you: what the visitor's button says. orb: what the assistant answers. */
   steps: [
-    { you: { en: 'السلام! Hello!', fr: 'السلام! Bonjour !' }, orb: { en: 'Marhba! Where would you like to go?', fr: 'Marhba ! Où voulez-vous aller ?' } },
-    { you: { en: 'To the dunes', fr: 'Vers les dunes' }, orb: { en: 'Good choice. How many travellers?', fr: 'Bon choix. Combien de voyageurs ?' } },
-    { you: { en: 'Two of us', fr: 'Nous sommes deux' }, orb: { en: 'Two travellers, two nights in camp. Shall I book it?', fr: 'Deux voyageurs, deux nuits au camp. Je réserve ?' } },
+    { you: { en: 'Salam! Hello!', fr: 'Salam\u00a0! Bonjour\u00a0!' }, orb: { en: 'Marhba! Where would you like to go?', fr: 'Marhba\u00a0! Où voulez-vous aller\u00a0?' } },
+    { you: { en: 'To the dunes', fr: 'Vers les dunes' }, orb: { en: 'Good choice. How many travellers?', fr: 'Bon choix. Combien de voyageurs\u00a0?' } },
+    { you: { en: 'Two of us', fr: 'Nous sommes deux' }, orb: { en: 'Two travellers, two nights in camp. Shall I book it?', fr: 'Deux voyageurs, deux nuits au camp. Je réserve\u00a0?' } },
     { you: { en: 'Yes, book it', fr: 'Oui, réservez' }, orb: { en: 'It is ready. Here is the payment step.', fr: "C'est prêt. Voici l'étape du paiement." } },
   ],
 } as const

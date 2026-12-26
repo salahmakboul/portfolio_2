@@ -28,9 +28,9 @@ const LIFT = [0, 0, 8, 6.5, 3, 1, 1.5, 0], DROP = [0, 0, 2.6, 2.4, 0.6, 0, 0.6, 
 /** Camera path, in turns around the core: angle, distance, height, then what it looks at. */
 type Pose = { a: number; r: number; y: number; lr: number; ly: number }
 function pose(p: number, tall: number): Pose {
-  const near = RING + 23.5 + tall * 13
-  const out = 148 + tall * 14
-  const at = (i: number): Pose => ({ a: (i - 1) * 60 * DEG, r: near - LIFT[i] * 0.25, y: 7.6 + tall * 2 + LIFT[i], lr: RING - 2, ly: 5 - DROP[i] })
+  const near = RING + 23.5 + tall * 17
+  const out = 148 - tall * 5
+  const at = (i: number): Pose => ({ a: (i - 1) * 60 * DEG, r: near - LIFT[i] * 0.25, y: 7.6 + tall * 2 + LIFT[i], lr: RING - 2, ly: 5 - DROP[i] - tall * 1.7 })
   if (p < 1) {
     // through the doors first, and only then around the wheel
     const u = p
@@ -39,7 +39,7 @@ function pose(p: number, tall: number): Pose {
       r: lerp(out, near, ease(u / 0.8)),
       y: lerp(4.5, 7.6 + tall * 2, ease(u)) + Math.sin(ease((u - 0.4) / 0.6) * Math.PI) * 5,
       lr: lerp(GATE_R, RING - 2, ease(u / 0.7)),
-      ly: lerp(15.5, 5, ease(u)),
+      ly: lerp(15.5, 5 - tall * 1.7, ease(u)),
     }
   }
   if (p >= LAST - 1) {
@@ -57,7 +57,12 @@ function measure() {
     const el = document.getElementById(id)!
     return { from: el.offsetTop, to: el.offsetTop + el.offsetHeight - vh }
   })
-  return (y: number) => {
+  // On a phone the camera centres each place in the space its panel leaves free.
+  const free = STATIONS.map((id) => {
+    const panel = document.querySelector<HTMLElement>(`#${id} .panel`)!
+    return 0.5 - (58 + Math.max(150, vh - panel.offsetHeight)) / 2 / vh
+  })
+  const at = (y: number) => {
     for (let i = 0; i < LAST; i++) {
       const a = s[i].to - vh * (i ? 0.22 : 0.18), b = s[i + 1].from + vh * (i + 1 === LAST ? 0 : 0.12)
       if (y < a) return i
@@ -65,6 +70,7 @@ function measure() {
     }
     return LAST
   }
+  return { at, free }
 }
 
 /** Lets the browser paint and answer input between two heavy steps. */
@@ -155,7 +161,6 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     cam.fov = lerp(40, 50, tall)
     // The subject sits beside the text on wide screens and above it on narrow ones.
     if (w > 820) cam.setViewOffset(w, h, -w * 0.155, h * 0.035, w, h)
-    else cam.setViewOffset(w, h, 0, h * 0.21, w, h)
     where = measure()
   }
 
@@ -212,7 +217,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     downAt = null
   }
 
-  let dead = false, raf = 0, prev = performance.now(), clock = 0, p = where(scrollY), first = true
+  let dead = false, raf = 0, prev = performance.now(), clock = 0, p = where.at(scrollY), first = true
   let slow = 0, seen = 0, calm = 0, frame = 0, fade = 1
   U.uDay.value = get().theme === 'day' ? 1 : 0
   const home = new THREE.Vector3(), focus = new THREE.Vector3(), dir = new THREE.Vector3(), eyeAt = new THREE.Vector3()
@@ -227,7 +232,11 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     U.uHaze.value = lerp(1, 0.22, ease(p - (LAST - 1)))
 
     // journey
-    const goal = where(scrollY)
+    if (w <= 820) {
+      const i = Math.min(LAST - 1, Math.floor(p))
+      cam.setViewOffset(w, h, 0, h * lerp(where.free[i], where.free[i + 1], ease(p - i)), w, h)
+    }
+    const goal = where.at(scrollY)
     if (still) {
       const stop = Math.round(goal)
       if (stop !== p) { fade = toward(fade, 0, 14, dt); if (fade < 0.03) p = stop } else fade = toward(fade, 1, 6, dt)
@@ -279,7 +288,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     const la = fa + (outside ? 0.055 : 0), lr = fr + (outside ? 23 : 5)
     lamp.position.set(Math.sin(la) * lr, outside ? 10 : 5, Math.cos(la) * lr)
     lamp.color.set(outside ? 0xd5efe2 : 0x2fe38f)
-    lamp.intensity = lerp(outside ? 48 : 9, 0, day)
+    lamp.intensity = lerp(outside ? 62 : 9, 0, day)
 
     // places
     heart.turn(p)
@@ -302,7 +311,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
 
     // Bezel, in camera space
     const depth = 8.5, hh = Math.tan((cam.fov * DEG) / 2) * depth, hw = hh * cam.aspect
-    const ox = w > 820 ? 0.34 : 0, oy = w > 820 ? 0 : 0.42
+    const ox = w > 820 ? 0.31 : 0, oy = w > 820 ? 0 : 0.42
     if (w > 820) home.set((0.72 - ox) * hw, 0.42 * hh, -depth)
     else home.set(0.62 * hw, 0.3 * hh, -depth)
     guide.group.scale.setScalar(w > 820 ? 0.62 : 0.42)
@@ -338,6 +347,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   const off = listen((e) => { if (e === 'secret') heart.fire() })
   const ro = new ResizeObserver(size)
   ro.observe(canvas); ro.observe(document.body)
+  document.querySelectorAll('.panel').forEach((x) => ro.observe(x))
   addEventListener('pointermove', move, { passive: true })
   addEventListener('pointerdown', down, { passive: true })
   addEventListener('pointerup', up, { passive: true })

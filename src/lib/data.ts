@@ -8,7 +8,7 @@ export const PERSON = {
   title: { en: 'Full Stack & AI Developer', fr: 'Développeur Full Stack & IA' } as L,
   pitch: {
     en: 'I build the backend, the interface and the AI between them. Lately: AI agents that cannot pay twice.',
-    fr: "Je construis le backend, l'interface et l'IA entre les deux. En ce moment : des agents IA qui ne peuvent pas payer deux fois.",
+    fr: "Je construis le backend, l'interface et l'IA entre les deux. En ce moment\u00a0: des agents IA qui ne peuvent pas payer deux fois.",
   } as L,
   status: {
     en: 'Available now for an internship, up to 6 months',
@@ -79,7 +79,7 @@ export const PROJECTS: Project[] = [
     facts: [
       {
         en: 'Crash test on 300 orders: 244 charged twice without it, 0 with it.',
-        fr: 'Test de crash sur 300 commandes : 244 payées deux fois sans lui, 0 avec lui.',
+        fr: 'Test de crash sur 300 commandes\u00a0: 244 payées deux fois sans lui, 0 avec lui.',
       },
       {
         en: '17 versions published. 9 contributions accepted by other open-source projects.',
@@ -150,7 +150,7 @@ export const PROJECTS: Project[] = [
     facts: [
       {
         en: 'I built the Spring Boot backend: secure APIs, login, roles, database.',
-        fr: "J'ai construit le backend Spring Boot : API sécurisées, connexion, rôles, base de données.",
+        fr: "J'ai construit le backend Spring Boot\u00a0: API sécurisées, connexion, rôles, base de données.",
       },
     ],
     tech: ['Java', 'Spring Boot'],
@@ -164,7 +164,7 @@ export const PROJECTS: Project[] = [
     kind: { en: 'Internship', fr: 'Stage' },
     line: {
       en: 'An AI assistant that takes a traveller from "hello" to the payment step, by voice or text.',
-      fr: "Un assistant IA qui guide le voyageur de « bonjour » jusqu'à l'étape du paiement, à la voix ou par écrit.",
+      fr: "Un assistant IA qui guide le voyageur de «\u00a0bonjour\u00a0» jusqu'à l'étape du paiement, à la voix ou par écrit.",
     },
     facts: [
       {
@@ -173,7 +173,7 @@ export const PROJECTS: Project[] = [
       },
       {
         en: 'Also: social media automation with n8n, and backend design and some APIs for a delivery platform.',
-        fr: "Aussi : automatisation des réseaux sociaux avec n8n, conception backend et quelques API pour une plateforme de livraison.",
+        fr: "Aussi\u00a0: automatisation des réseaux sociaux avec n8n, conception backend et quelques API pour une plateforme de livraison.",
       },
     ],
     tech: ['n8n'],
@@ -244,7 +244,7 @@ export const ARCHIVE: { id: ArchiveId; name: string; year: string; line: L; tech
     year: '2025',
     line: {
       en: 'My first build: a small shop with a cart and a pretend checkout.',
-      fr: 'Mon premier projet : une petite boutique avec panier et paiement fictif.',
+      fr: 'Mon premier projet\u00a0: une petite boutique avec panier et paiement fictif.',
     },
     tech: ['HTML', 'CSS', 'JavaScript'],
     href: 'https://github.com/salahmakboul/shopSELF',
