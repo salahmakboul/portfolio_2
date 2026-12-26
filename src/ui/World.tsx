@@ -80,7 +80,7 @@ export function World({ lang }: { lang: Lang }) {
   }, [])
 
   return (
-    <div className={`world${ready ? ' ready' : ''}`}>
+    <div className={`world${ready ? ' ready' : ''}${failed ? ' failed' : ''}`}>
       <a className="skip" href="#vault">{UI.skip[lang]}</a>
       <canvas ref={canvas} aria-hidden="true" />
       <div className="scrim" aria-hidden="true" />
@@ -127,7 +127,8 @@ export function World({ lang }: { lang: Lang }) {
 
         <section id="archive" className="place" aria-labelledby="h-archive">
           <div className="panel">
-            <h2 id="h-archive" tabIndex={-1}>{UI.archive[lang]}</h2>
+            <p className="where"><Glyph id="archive" />{UI.archive[lang]}</p>
+            <h2 id="h-archive" tabIndex={-1}>{UI.others[lang]}</h2>
             <p className="line">{UI.archiveLine[lang]}</p>
             <Archive lang={lang} />
             <p className="sr">{ALT.archive[lang]}</p>
@@ -136,6 +137,7 @@ export function World({ lang }: { lang: Lang }) {
 
         <section id="beacon" className="place last" aria-labelledby="h-beacon">
           <div className="panel">
+            <p className="where"><Glyph id="beacon" />{UI.beacon[lang]}</p>
             <h2 id="h-beacon" tabIndex={-1}>{UI.contact[lang]}</h2>
             <p className="line">{UI.beaconLine[lang]}</p>
             <p><a className="mail" href={`mailto:${PERSON.email}`}>{PERSON.email}</a></p>

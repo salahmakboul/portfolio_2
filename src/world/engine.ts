@@ -266,7 +266,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     key.color.lerpColors(L.key[0], L.key[1], day)
     key.intensity = lerp(3.6, 3.0, day) * (0.12 + 0.88 * swap)
     rim.color.lerpColors(L.rim[0], L.rim[1], day)
-    rim.intensity = lerp(1.5, 0.7, day)
+    rim.intensity = lerp(p < 0.62 ? 4 : 1.5, 0.7, day)
     hemi.color.lerpColors(L.up[0], L.up[1], day)
     hemi.groundColor.lerpColors(L.low[0], L.low[1], day)
     hemi.intensity = lerp(1.5, 1.35, day)
@@ -288,7 +288,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     const la = fa + (outside ? 0.055 : 0), lr = fr + (outside ? 23 : 5)
     lamp.position.set(Math.sin(la) * lr, outside ? 10 : 5, Math.cos(la) * lr)
     lamp.color.set(outside ? 0xd5efe2 : 0x2fe38f)
-    lamp.intensity = lerp(outside ? 62 : 9, 0, day)
+    lamp.intensity = lerp(outside ? 78 : 9, 0, day)
 
     // places
     heart.turn(p)

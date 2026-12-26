@@ -94,7 +94,7 @@ export default function academy(lang: Lang): Place {
         w.lit.power.value = toward(w.lit.power.value, on ? 1.9 : 0.04, 5, dt)
         w.no.power.value = toward(w.no.power.value, role !== 'none' && !on ? 0.9 : 0, 6, dt)
         w.bar.visible = w.no.power.value > 0.2
-        w.sign.material.opacity = toward(w.sign.material.opacity, on || role === 'none' ? 1 : 0.35, 6, dt)
+        w.sign.material.opacity = toward(w.sign.material.opacity, on || role === 'none' ? 1 : 0.62, 6, dt)
       })
       // it visits its open doors in turn
       if (open.length) {
