@@ -65,7 +65,7 @@ export const VAULT = {
   msg: {
     idle: { en: 'You approve one payment. Send it.', fr: 'Vous approuvez un paiement. Envoyez-le.' },
     sent: { en: 'Paid once. Now crash the agent.', fr: "Payé une fois. Faites planter l'agent." },
-    crashed: { en: 'The agent restarts. It forgot it already paid…', fr: "L'agent redémarre. Il a oublié qu'il a payé…" },
+    crashed: { en: 'The agent restarts. It forgot it already paid…', fr: "L'agent redémarre. Il a oublié qu'il avait payé…" },
     bad: { en: 'It paid twice. Turn the protection on and try again.', fr: 'Il a payé deux fois. Activez la protection et recommencez.' },
     good: { en: 'It tried again, and was stopped. One approval, one payment.', fr: 'Il a réessayé, et il a été bloqué. Un accord, un paiement.' },
   },

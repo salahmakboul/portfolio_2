@@ -36,7 +36,10 @@ export function Cv({ page, lang, className = 'key' }: { page: Page; lang: Lang; 
 export function Bar({ page, lang }: { page: Page; lang: Lang }) {
   const theme = useStore((s) => s.theme)
   const sound = useStore((s) => s.sound)
+  const station = useStore((s) => s.station)
   const root = rootOf(page, lang)
+  // Changing language keeps your place.
+  const spot = page === 'world' && station !== 'gate' ? `#${station}` : ''
   const other: Lang = lang === 'en' ? 'fr' : 'en'
   const flip = theme === 'night' ? UI.toDay[lang] : UI.toNight[lang]
   return (
@@ -53,7 +56,7 @@ export function Bar({ page, lang }: { page: Page; lang: Lang }) {
         ) : (
           <a className="key small" href={`${root}${pathTo('world', lang)}?world=1`}><span>{UI.enter[lang]}</span></a>
         )}
-        <a className="tool" lang={other} href={root + pathTo(page, other)} aria-label={UI.other[lang]}>{other.toUpperCase()}</a>
+        <a className="tool" lang={other} href={root + pathTo(page, other) + spot} aria-label={UI.other[lang]}>{other.toUpperCase()}</a>
         {page === 'world' && (
           <button className="tool" aria-pressed={sound} aria-label={sound ? UI.soundOff[lang] : UI.soundOn[lang]} title={sound ? UI.soundOff[lang] : UI.soundOn[lang]} onClick={() => set({ sound: !sound })}>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" />{sound ? <path d="M15 9a4 4 0 0 1 0 6M17.5 6.5a8 8 0 0 1 0 11" /> : <path d="m15.5 9.5 5 5M20.5 9.5l-5 5" />}</svg>
