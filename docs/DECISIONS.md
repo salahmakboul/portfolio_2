@@ -11,8 +11,10 @@
 - Skills have their own stop before the throne room. It shows no levels: each seal names the projects that used it.
 - Logos come from Simple Icons (CC0); WebSockets, SQL and WASAPI had none and are drawn for this site.
 - A model kept on one computer (`public/local/ruler.glb`, ignored by git) can stand in for the Regent there. The published site always shows the Regent.
+- A clip kept on one computer (`public/local/throne.mp3`, ignored by git) plays when the throne room doors open, if sound is on. The published site has no such music.
 - The Regent is an original character with its own mask, colours and line, not a version of a film character.
-- Sound stays off until the visitor clicks the Regent or the sound button. Browsers block it before that anyway.
+- The gate is silent: the Regent's computer-made voice and the hum there were removed at Salah's request.
+- Sound stays off until the visitor clicks the sound button. Browsers block it before that anyway.
 - The Regent replaces the idea of using a known character's 3D model. Such models have no licence for a public site.
 - No CV was copied into the repo: `public/cv` was empty, and old CVs may hold a phone number and address. The button appears on its own once the files exist.
 - The questions, answers and documents in Madina, the MockHeist numbers, the academy rooms and the Sahariano conversation are invented samples, and are labelled as such.

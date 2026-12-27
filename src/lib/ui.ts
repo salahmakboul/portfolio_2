@@ -23,7 +23,6 @@ export const UI = {
   gate: { en: 'The gate', fr: 'La porte' },
   archive: { en: 'The archive', fr: 'Les archives' },
   beacon: { en: 'The throne room', fr: 'La salle du trône' },
-  hear: { en: 'Hear the Regent', fr: 'Écouter le Régent' },
   audience: { en: 'Speak to the Regent', fr: 'Parler au Régent' },
   regent: { en: 'The Regent', fr: 'Le Régent' },
   begin: { en: 'Open the gate', fr: 'Ouvrir la porte' },

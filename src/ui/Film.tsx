@@ -60,6 +60,15 @@ export function Film({ scene, at, lang }: { scene: 'gate' | 'throne'; at: 'gate'
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene, shown])
 
+  // The throne room's music starts with the doors and fades when the visitor walks out.
+  useEffect(() => {
+    if (scene !== 'throne' || !shown) return
+    if (!inside || isCalm()) say('throne')
+    return () => say('leave')
+    // `inside` turns true when the entrance ends; that must not cut the music.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scene, shown])
+
   const throne = scene === 'throne'
   return (
     <div className={`film ${scene}${shown ? ' on' : ''}${throne && !inside ? ' enter' : ''}`} aria-hidden="true">

@@ -83,7 +83,7 @@ export function earn(id: SealId) {
 }
 
 /** One-off events, for sounds and the guide's reactions. */
-export type Ev = 'seal' | 'click' | 'coin' | 'crash' | 'block' | 'door' | 'speak' | 'poke' | 'none' | 'secret' | 'ruler'
+export type Ev = 'seal' | 'click' | 'coin' | 'crash' | 'block' | 'door' | 'speak' | 'poke' | 'none' | 'secret' | 'throne' | 'leave'
 const ears = new Set<(e: Ev, d?: string) => void>()
 export const listen = (f: (e: Ev, d?: string) => void) => { ears.add(f); return () => { ears.delete(f) } }
 export const say = (e: Ev, d?: string) => ears.forEach((f) => f(e, d))

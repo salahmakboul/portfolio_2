@@ -1,9 +1,9 @@
-import { get, listen, say, subscribe, type Ev } from '@/lib/bus'
-import line from './regent-voice.wav?url'
+import { get, listen, rootOf, subscribe, type Ev } from '@/lib/bus'
 
-/** All sound is synthesised, except the Regent's one line. Nothing is created until the visitor turns it on. */
+/** All sound is synthesised, except an optional throne room clip
+ * kept on this computer (public/local/throne.mp3, never in git). Nothing is created until the visitor turns it on. */
 export function sound() {
-  let ctx: AudioContext | null = null, out: GainNode | null = null
+  let ctx: AudioContext | null = null, out: GainNode | null = null, hum: GainNode | null = null
   const note = (f: number, at: number, len: number, vol: number, type: OscillatorType = 'sine', to = f) => {
     if (!ctx || !out) return
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain()
@@ -24,19 +24,30 @@ export function sound() {
     click: () => note(240, 0, 0.09, 0.14, 'triangle', 160),
     secret: () => note(60, 0, 4, 0.35, 'sawtooth', 240),
   }
-  let voice: Promise<AudioBuffer> | null = null, last = -9
-  play.ruler = () => {
-    const c = ctx, o = out
-    if (!c || !o) return
-    voice ??= fetch(line).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b))
-    voice.then((b) => {
-      if (c.currentTime - last < b.duration) return
-      last = c.currentTime
-      const s = c.createBufferSource(), g = c.createGain()
-      s.buffer = b; g.gain.value = 1.5
-      s.connect(g).connect(o); s.start()
-    }).catch(() => { voice = null })
+  let anthem: Promise<AudioBuffer> | null = null, playing: { s: AudioBufferSourceNode; g: GainNode } | null = null, visit = 0
+  const loadAnthem = (c: AudioContext) => anthem ??= fetch(`${rootOf('world', document.documentElement.lang === 'fr' ? 'fr' : 'en')}local/throne.mp3`).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b))
+  const stopAnthem = () => {
+    visit++
+    if (!ctx || !playing) return
+    playing.g.gain.setTargetAtTime(0, ctx.currentTime, 0.25)
+    playing.s.stop(ctx.currentTime + 1.5)
+    playing = null
   }
+  play.throne = () => {
+    const c = ctx, o = out
+    if (!__ANTHEM__ || !c || !o) return
+    stopAnthem()
+    const mine = visit
+    loadAnthem(c).then((b) => {
+      // Gone again before the clip was ready.
+      if (mine !== visit) return
+      const s = c.createBufferSource(), g = c.createGain()
+      s.buffer = b; g.gain.value = 1.2
+      s.connect(g).connect(o); s.start()
+      playing = { s, g }
+    }).catch(() => { anthem = null })
+  }
+  let was = false
   const begin = () => {
     ctx = new AudioContext()
     out = ctx.createGain()
@@ -44,22 +55,30 @@ export function sound() {
     out.connect(ctx.destination)
     // the machine room: two detuned low tones through a slowly moving filter
     const low = ctx.createBiquadFilter(), lfo = ctx.createOscillator(), depth = ctx.createGain(), bed = ctx.createGain()
-    low.type = 'lowpass'; low.frequency.value = 190; lfo.frequency.value = 0.07; depth.gain.value = 90; bed.gain.value = 0.1
+    low.type = 'lowpass'; low.frequency.value = 190; lfo.frequency.value = 0.07; depth.gain.value = 90; bed.gain.value = 0
+    hum = bed
     lfo.connect(depth).connect(low.frequency); lfo.start()
     for (const f of [55, 55.4, 82.6]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(low); o.start() }
     low.connect(bed).connect(out)
+    // Ready before the doors open, so the music lands with them.
+    if (__ANTHEM__) loadAnthem(ctx).catch(() => { anthem = null })
   }
   const sync = () => {
     const on = get().sound && !document.hidden
-    const fresh = on && !ctx
+    const fresh = on && !ctx, turned = get().sound !== was
+    was = get().sound
     if (fresh) begin()
     if (!ctx || !out) return
     if (on) void ctx.resume()
-    // The Regent greets whoever turns the sound on in front of him.
-    if (fresh && get().station === 'gate') say('ruler')
+    // Turned on inside the throne room: the music plays now. Turned off: it does not wait in the dark.
+    if (turned && was && get().station === 'beacon' && get().covered) play.throne?.()
+    if (turned && !was) stopAnthem()
+    // The gate is silent, and the hum makes room for the music in the throne room.
+    const at = get().station
+    hum?.gain.setTargetAtTime(at === 'gate' ? 0 : __ANTHEM__ && at === 'beacon' ? 0.03 : 0.1, ctx.currentTime, 0.6)
     out.gain.setTargetAtTime(on ? 0.55 : 0, ctx.currentTime, 0.25)
   }
-  const a = subscribe(sync), b = listen((e) => { if (get().sound) play[e]?.() })
+  const a = subscribe(sync), b = listen((e) => { if (e === 'leave') stopAnthem(); else if (get().sound) play[e]?.() })
   document.addEventListener('visibilitychange', sync)
   return () => { a(); b(); document.removeEventListener('visibilitychange', sync); void ctx?.close() }
 }

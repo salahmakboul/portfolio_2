@@ -10,7 +10,7 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   server: { port: 3000 },
-  define: { __CV__: JSON.stringify({ en: cv('EN'), fr: cv('FR') }), __GUEST__: existsSync(path.resolve(__dirname, 'public/local/ruler.glb')) },
+  define: { __CV__: JSON.stringify({ en: cv('EN'), fr: cv('FR') }), __GUEST__: existsSync(path.resolve(__dirname, 'public/local/ruler.glb')), __ANTHEM__: existsSync(path.resolve(__dirname, 'public/local/throne.mp3')) },
   resolve: { alias: { '@': path.resolve(__dirname, './src') } },
   // three.js is one lazy chunk by design; it never blocks the first text.
   build: { chunkSizeWarningLimit: 800 },

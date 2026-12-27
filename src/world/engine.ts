@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import type { Lang } from '@/lib/data'
-import { STATIONS, get, listen, say, set, type StationId } from '@/lib/bus'
+import { STATIONS, get, listen, set, type StationId } from '@/lib/bus'
 import { bezel } from './bezel'
 import { GATE_R, RING, core, gate, horizon } from './hall'
 import { ease, toward, type Place } from './kit'
@@ -207,7 +207,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   const pick = (v: THREE.Vector2) => {
     ray.setFromCamera(v, cam)
     if (ray.intersectObject(guide.group, true).length) return guide.act
-    if (get().station === 'gate' && ray.intersectObject(doors.lord.hit).length) return () => { set({ sound: true }); say('ruler') }
+    if (get().station === 'gate' && ray.intersectObject(doors.lord.hit).length) return () => doors.lord.speak()
     const hits = places.get(get().station)?.hits ?? []
     let best = Infinity, act: (() => void) | null = null
     for (const x of hits) {
@@ -387,7 +387,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); set({ worldFailed: true, worldReady: false }) }
   const back = () => { set({ worldFailed: false, worldReady: true }); wake() }
   const hush = sound()
-  const off = listen((e) => { if (e === 'secret') heart.fire(); if (e === 'ruler') doors.lord.speak() })
+  const off = listen((e) => { if (e === 'secret') heart.fire(); })
   const ro = new ResizeObserver(size)
   ro.observe(canvas); ro.observe(document.body)
   document.querySelectorAll('.panel').forEach((x) => ro.observe(x))
