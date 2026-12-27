@@ -7,7 +7,7 @@
 - Quality only steps down, never up, so the picture does not flicker between two looks.
 - Reflections are calculated in the shader. Baking them blocked the page for more than half a second.
 - The page opens with a flight: from the arch, back until the castle fills the view, then in to the Regent. Scrolling lets go of it at once.
-- The throne entrance is made from one rendered door picture, split in two and swung in the browser, plus one sharp still for the pull-back. It replaces the 8 MB walk-in films.
+- The throne entrance is made from one rendered door picture, split in two and swung in the browser, then one 11 second shot walks up the hall and ends on the first frame of the seated loop. The hall (stained glass, broad steps, light beams) is rendered with EEVEE by `scripts/film/throne.py`; `glass.py` draws the windows and `encode.py` makes the films.
 - Skills have their own stop before the throne room. It shows no levels: each seal names the projects that used it.
 - Logos come from Simple Icons (CC0); WebSockets, SQL and WASAPI had none and are drawn for this site.
 - A model kept on one computer (`public/local/ruler.glb`, ignored by git) can stand in for the Regent there. The published site always shows the Regent.

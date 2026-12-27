@@ -8,12 +8,13 @@ const isCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !
 /**
  * Rendered films: the Regent at the gate, and the Regent on his throne.
  * At the gate the live camera flies first (see engine.ts) and the film takes over where it lands.
- * At the throne two iron doors swing open, light and sparks come through, and the view pulls back from his mask.
+ * At the throne two iron doors swing open on the hall, and one long shot walks up to him (`-walk`).
+ * The seated loop starts on the very frame where the walk ends.
  */
 export function Film({ scene, at, lang }: { scene: 'gate' | 'throne'; at: 'gate' | 'beacon'; lang: Lang }) {
   const theme = useStore((s) => s.theme)
   const landed = useStore((s) => s.arrived || s.worldFailed)
-  const video = useRef<HTMLVideoElement>(null), sparks = useRef<HTMLCanvasElement>(null)
+  const video = useRef<HTMLVideoElement>(null), walk = useRef<HTMLVideoElement>(null), sparks = useRef<HTMLCanvasElement>(null)
   const [inside, setInside] = useState(scene === 'gate')
   const [near, setNear] = useState(false)
   const [here, setHere] = useState(false)
@@ -43,8 +44,21 @@ export function Film({ scene, at, lang }: { scene: 'gate' | 'throne'; at: 'gate'
     const v = video.current
     if (!v) return
     if (shown && inside && !isCalm()) void v.play().catch(() => undefined)
-    else v.pause()
+    else { v.pause(); if (!inside) v.currentTime = 0 }
   }, [shown, near, theme, inside])
+
+  // The walk up the hall. If it cannot play, the seated picture takes its place.
+  useEffect(() => {
+    const v = walk.current
+    if (!v || !shown || inside || isCalm()) return
+    const end = () => setInside(true)
+    let slow = 0
+    const watch = () => { clearTimeout(slow); slow = window.setTimeout(() => { if (!document.hidden) end() }, 6000) }
+    v.currentTime = 0
+    const id = setTimeout(() => { watch(); v.play().catch((e: unknown) => { if ((e as DOMException).name !== 'AbortError') end() }) }, 600)
+    v.addEventListener('ended', end); v.addEventListener('error', end); v.addEventListener('timeupdate', watch)
+    return () => { clearTimeout(id); clearTimeout(slow); v.pause(); v.removeEventListener('ended', end); v.removeEventListener('error', end); v.removeEventListener('timeupdate', watch) }
+  }, [shown, inside, near, theme])
 
   useEffect(() => {
     if (!shown) return
@@ -72,14 +86,13 @@ export function Film({ scene, at, lang }: { scene: 'gate' | 'throne'; at: 'gate'
   const throne = scene === 'throne'
   return (
     <div className={`film ${scene}${shown ? ' on' : ''}${throne && !inside ? ' enter' : ''}`} aria-hidden="true">
-      <div className="stage" onAnimationEnd={(e) => { if (e.target === e.currentTarget) setInside(true) }}>
+      <div className="stage">
         {near && <video ref={video} key={file} src={`${file}.mp4`} poster={`${file}.jpg`} muted loop playsInline preload="auto" tabIndex={-1} />}
-        {near && throne && <img className="close" src={`${file}-close.jpg`} alt="" />}
+        {near && throne && !isCalm() && <video className="walk" ref={walk} key={`${file}-walk`} src={`${file}-walk.mp4`} poster={`${file}-hall.jpg`} muted playsInline preload="auto" tabIndex={-1} />}
       </div>
       {throne && near && <>
         <i className="mist" /><i className="mist two" />
-        <i className="ring" />
-        <div className="doors" style={{ '--door': `url(${new URL(`${file}-walk.jpg`, location.href).href})` } as React.CSSProperties}><i className="burst" /><i className="leaf l" /><i className="leaf r" /><i className="jamb" /></div>
+        <div className="doors" style={{ '--door': `url(${new URL(`${file}-doors.jpg`, location.href).href})` } as React.CSSProperties}><i className="burst" /><i className="leaf l" /><i className="leaf r" /><i className="jamb" /></div>
         <canvas ref={sparks} />
       </>}
     </div>

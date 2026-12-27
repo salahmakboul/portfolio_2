@@ -147,5 +147,5 @@ export const ALT: Record<PlaceId | 'gate' | 'archive' | 'beacon', L> = {
   academy: { en: 'Four towers around a central gatehouse. Bridges reach the towers you may enter.', fr: 'Quatre tours autour d’un poste central. Des ponts rejoignent les tours autorisées.' },
   desert: { en: 'A horseshoe arch in the sand, with a floating orb and a traveller on a path.', fr: 'Une arche dans le sable, avec une sphère flottante et un voyageur sur un chemin.' },
   archive: { en: 'Six stands, each holding one small object for one project.', fr: 'Six socles, chacun avec un petit objet pour un projet.' },
-  beacon: { en: 'The Regent, a masked and crowned ruler, sits on an iron throne under a great clock, between two fires.', fr: "Le Régent, souverain masqué et couronné, est assis sur un trône de fer sous une grande horloge, entre deux feux." },
+  beacon: { en: 'The Regent, a masked and crowned ruler, sits on an iron throne at the top of broad steps, between two fires, before tall stained glass windows.', fr: "Le Régent, souverain masqué et couronné, est assis sur un trône de fer en haut de larges marches, entre deux feux, devant de grands vitraux." },
 }
