@@ -26,20 +26,29 @@ const lerp = THREE.MathUtils.lerp
 const LIFT = [0, 0, 8, 6.5, 3, 1, 1.5, 0], DROP = [0, 0, 2.6, 2.4, 0.6, 0, 0.6, 0]
 
 /** Camera path, in turns around the core: angle, distance, height, then what it looks at. */
-type Pose = { a: number; r: number; y: number; lr: number; ly: number }
+type Pose = { /** where it looks, when that is not straight ahead */ la?: number; a: number; r: number; y: number; lr: number; ly: number }
+/** Where the opening flight lands: the same view of the Regent as the film that takes over. */
+const close = (tall: number): Pose => ({ a: GATE_A, r: GATE_R + 39.5 + tall * 3, y: 10.2, lr: GATE_R + 21, ly: 11.6 })
+/** The opening, in seconds: from the arch of the gate, out until the castle fills the view, then in to the Regent. */
+const FLIGHT = { out: 3, turn: 2.7, end: 6 }
+function flight(t: number, tall: number): Pose {
+  const s = close(tall), o = ease(t / FLIGHT.out), i = ease((t - FLIGHT.turn) / (FLIGHT.end - FLIGHT.turn))
+  const mix = (a: number, b: number, c: number) => lerp(lerp(a, b, o), c, i)
+  return { la: GATE_A, a: GATE_A - mix(0.05, 0.13, 0), r: mix(GATE_R + 34, 196 + tall * 10, s.r), y: mix(27, 21, s.y), lr: mix(GATE_R, GATE_R - 6, s.lr), ly: mix(26, 17, s.ly) }
+}
+
 function pose(p: number, tall: number): Pose {
   const near = RING + 23.5 + tall * 17
-  const out = 148 - tall * 5
   const at = (i: number): Pose => ({ a: (i - 1) * 60 * DEG, r: near - LIFT[i] * 0.25, y: 7.6 + tall * 2 + LIFT[i], lr: RING - 2, ly: 5 - DROP[i] - tall * 1.7 })
   if (p < 1) {
-    // through the doors first, and only then around the wheel
-    const u = p
+    // face to face with the Regent, back until the whole gate shows, then through the doors and around the wheel
+    const u = p, s = close(tall), back = ease(u / 0.3), go = ease((u - 0.24) / 0.5), wide = 172 - tall * 4
     return {
-      a: lerp(GATE_A, 0, ease((u - 0.52) / 0.48)),
-      r: lerp(out, near, ease(u / 0.8)),
-      y: lerp(4.5, 7.6 + tall * 2, ease(u)) + Math.sin(ease((u - 0.4) / 0.6) * Math.PI) * 5,
-      lr: lerp(GATE_R, RING - 2, ease(u / 0.7)),
-      ly: lerp(15.5, 5 - tall * 1.7, ease(u)),
+      a: lerp(GATE_A, 0, ease((u - 0.58) / 0.42)),
+      r: lerp(lerp(s.r, wide, back), near, go),
+      y: lerp(lerp(s.y, 13, back), 7.6 + tall * 2, go) + Math.sin(ease((u - 0.5) / 0.5) * Math.PI) * 5,
+      lr: lerp(lerp(s.lr, GATE_R, back), RING - 2, go),
+      ly: lerp(lerp(s.ly, 15.5, back), 5 - tall * 1.7, go),
     }
   }
   if (p >= LAST - 1) {
@@ -62,9 +71,11 @@ function measure() {
     const panel = document.querySelector<HTMLElement>(`#${id} .panel`)!
     return 0.5 - (58 + Math.max(150, vh - panel.offsetHeight)) / 2 / vh
   })
+  // The view from above is reached at the workshop, and stays behind the seals.
+  const bench = document.getElementById('skills')!.offsetTop
   const at = (y: number) => {
     for (let i = 0; i < LAST; i++) {
-      const a = s[i].to - vh * (i ? 0.22 : 0.18), b = s[i + 1].from + vh * (i + 1 === LAST ? 0 : 0.12)
+      const a = s[i].to - vh * (i ? 0.22 : 0.18), b = i + 1 === LAST ? bench + vh * 0.3 : s[i + 1].from + vh * 0.12
       if (y < a) return i
       if (y < b) return i + (y - a) / (b - a)
     }
@@ -222,6 +233,8 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
 
   let final: { root: THREE.Object3D; update: (t: number, dt: number, mx: number, my: number) => void } | null = null
   let dead = false, raf = 0, prev = performance.now(), clock = 0, p = where.at(scrollY), first = true
+  let flying = still || p > 0.02 ? 0 : 1, flown = 0
+  if (!flying) set({ arrived: true })
   let slow = 0, seen = 0, calm = 0, frame = 0, fade = 1
   U.uDay.value = get().theme === 'day' ? 1 : 0
   const home = new THREE.Vector3(), focus = new THREE.Vector3(), dir = new THREE.Vector3(), eyeAt = new THREE.Vector3()
@@ -233,7 +246,14 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     const dt = Math.min(real / 1000, 0.05)
     clock += dt
     U.uTime.value = clock
-    U.uHaze.value = lerp(1, 0.22, ease(p - (LAST - 1)))
+    // On wide screens a film hides everything here: keep the place, skip the drawing.
+    if (get().covered && w > 820 && !first && !flying) {
+      p = where.at(scrollY)
+      U.uDay.value = get().theme === 'day' ? 1 : 0
+      calm = 0
+      return
+    }
+    U.uHaze.value = p < 1 ? lerp(0.5, 1, ease((p - 0.4) / 0.4)) : lerp(1, 0.22, ease(p - (LAST - 1)))
 
     // journey
     if (w <= 820) {
@@ -249,14 +269,25 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
       if (Math.abs(p - goal) < 0.0004) p = goal
       // A long jump (map, number keys) must not fly through everything.
     }
+    // The opening flies on its own clock. Scrolling lets go of it at once, and softly.
+    if (flying > 0) {
+      flown += dt
+      flying = flown >= FLIGHT.end ? 0 : Math.min(flying, 1 - ease(p / 0.12))
+      if (flown > FLIGHT.end - 0.7 || p > 0.12) set({ arrived: true })
+    }
     const q = pose(p, tall)
+    if (flying > 0) {
+      const f = flight(flown, tall)
+      for (const k of ['a', 'r', 'y', 'lr', 'ly'] as const) q[k] = lerp(q[k], f[k], flying)
+      q.la = f.la
+    }
     sway.x = toward(sway.x, touch || still ? 0 : ptr.x, 2, dt)
     sway.y = toward(sway.y, touch || still ? 0 : ptr.y, 2, dt)
     const drift = still ? 0 : Math.sin(clock * 0.21) * 0.012
-    const ang = q.a + sway.x * 0.045 + drift + (p < 0.02 && !still ? (1 - ease(clock / 3.4)) * -0.1 : 0)
-    const push = p < 0.5 && !still ? (1 - ease(clock / 3.4)) * 22 : 0
-    cam.position.set(Math.sin(ang) * (q.r + push), q.y - sway.y * 0.9 + (still ? 0 : Math.sin(clock * 0.33) * 0.12), Math.cos(ang) * (q.r + push))
-    eyeAt.set(Math.sin(q.a) * q.lr, q.ly, Math.cos(q.a) * q.lr)
+    const ang = q.a + sway.x * 0.045 + drift
+    cam.position.set(Math.sin(ang) * q.r, q.y - sway.y * 0.9 + (still ? 0 : Math.sin(clock * 0.33) * 0.12), Math.cos(ang) * q.r)
+    const la = q.la ?? q.a
+    eyeAt.set(Math.sin(la) * q.lr, q.ly, Math.cos(la) * q.lr)
     cam.lookAt(eyeAt)
     cam.updateMatrixWorld()
     sky.position.copy(cam.position)
@@ -270,11 +301,11 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     key.color.lerpColors(L.key[0], L.key[1], day)
     key.intensity = lerp(3.6, 3.0, day) * (0.12 + 0.88 * swap)
     rim.color.lerpColors(L.rim[0], L.rim[1], day)
-    rim.intensity = lerp(p < 0.62 ? 4 : 1.5, 0.7, day)
+    rim.intensity = lerp(p < 0.66 ? 4 : 1.5, 0.7, day)
     hemi.color.lerpColors(L.up[0], L.up[1], day)
     hemi.groundColor.lerpColors(L.low[0], L.low[1], day)
     hemi.intensity = lerp(1.5, 1.35, day)
-    const outside = p < 0.62
+    const outside = p < 0.66
     const fa = outside ? GATE_A : q.a, fr = outside ? GATE_R + 6 : p > LAST - 0.6 ? 0 : RING
     focus.set(Math.sin(fa) * fr, 0, Math.cos(fa) * fr)
     const sunA = fa + lerp(-0.85, 0.75, day) + (1 - swap) * (raw > 0.5 ? 0.7 : -0.7)
@@ -289,8 +320,8 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     rim.position.set(0, 26, 0)
     rim.target.position.copy(focus)
     // Outside, this light stands to one side of the Regent and shapes the armour.
-    const la = fa + (outside ? 0.055 : 0), lr = fr + (outside ? 23 : 5)
-    lamp.position.set(Math.sin(la) * lr, outside ? 10 : 5, Math.cos(la) * lr)
+    const side = fa + (outside ? 0.055 : 0), lr = fr + (outside ? 23 : 5)
+    lamp.position.set(Math.sin(side) * lr, outside ? 10 : 5, Math.cos(side) * lr)
     lamp.color.set(outside ? 0xd5efe2 : 0x2fe38f)
     lamp.intensity = lerp(outside ? 78 : 9, 0, day)
 
@@ -335,7 +366,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     renderer.info.reset()
     post.final.uniforms.uDay.value = day
     post.final.uniforms.dim.value = fade
-    post.render(renderer, scene, cam, TIERS[tier].bloom)
+    post.render(renderer, scene, cam, TIERS[tier].bloom, !touch && tier < 2)
     frame++
 
     if (first) { first = false; set({ worldReady: true }) }
@@ -397,6 +428,6 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     document.body.style.cursor = ''
     post.dispose()
     renderer.dispose()
-    set({ worldReady: false })
+    set({ worldReady: false, arrived: false })
   }
 }

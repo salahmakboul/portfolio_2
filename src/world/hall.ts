@@ -197,7 +197,7 @@ export function gate(): Place & { open: (x: number) => void; watch: (x: number, 
       R.rotation.y = -x * 1.75
       lord.update(t, dt, want, mx, my)
       cogs.forEach((c, i) => { c.rotation.z = (i ? 1 : -1) * (x * 9 + t * 0.07) })
-      flood.material.opacity = (get().theme === 'day' ? 0 : 0.55) * Math.min(1, x * 5)
+      flood.material.opacity = (get().theme === 'day' ? 0 : 0.55) * Math.min(1, x * 5) * (1 - 0.8 * Math.min(1, x))
       lamps.power.value = 0.95 + 0.15 * Math.sin(t * 1.1) + Math.min(x, 0.4)
     },
   }

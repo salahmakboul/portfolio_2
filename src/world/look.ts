@@ -104,7 +104,14 @@ if (vMat.x > .9) { // masonry: block courses cut into every stone face
   float seam = max(smoothstep(.5 - .022 - w.x, .5, f.x), smoothstep(.5 - .04 - w.y, .5, f.y));
   float id = fract(sin(dot(floor(g), vec2(12.98, 78.23))) * 43758.5);
   float far = clamp(1. - max(w.x, w.y) * 2., 0., 1.);
-  diffuseColor.rgb *= mix(1., (.86 + .26 * id) * (1. - .5 * seam), far);
+  diffuseColor.rgb *= mix(1., (.8 + .36 * id) * (1. - .55 * seam), far);
+  // rain streaks down the walls, and moss where water stays
+  float run = texture2D(uNoise, vec2(q.x * .21, q.y * .018)).r, moss = texture2D(uNoise, q * .07 + 3.1).g;
+  if (an.y < .7) diffuseColor.rgb *= mix(1., .62 + .6 * run, .75);
+  float grow = smoothstep(.5, .72, moss + (an.y > .7 ? .12 : .1 * seam) - clamp(vOP.y * .012, 0., .2));
+  diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(.018, .055, .03), vec3(.13, .20, .09), uDay) * (.6 + id * .6), grow * .55 * far);
+} else if (vMat.y > .5) { // metal: worn bright here, dull there
+  diffuseColor.rgb *= .8 + .45 * texture2D(uNoise, q * .6).r;
 }`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 if (vMat.x > .9) { // real chisel marks on every stone face

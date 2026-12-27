@@ -3,12 +3,16 @@ import { LANGUAGES, PERSON, PROJECTS, STUDIES, type Lang } from '@/lib/data'
 import { STATIONS, get, pathTo, listen, rootOf, say, set, useStore, type StationId } from '@/lib/bus'
 import { ALT, UI } from '@/lib/ui'
 import { Bar, Cv, Glyph, Links } from './bits'
-import { Skills } from './Fast'
 import { Film } from './Film'
 import { Guide } from './Guide'
 import { Archive, PANEL } from './panels'
+import { Workshop } from './Workshop'
 
-const goTo = (id: StationId) => {
+/** Everywhere a visitor can stop. The workshop is a stop without a place of its own on the wheel. */
+type Stop = StationId | 'skills'
+const STOPS: Stop[] = [...STATIONS.slice(0, -1), 'skills', 'beacon']
+
+const goTo = (id: Stop) => {
   const el = document.getElementById(id)
   if (!el) return
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -55,17 +59,17 @@ export function World({ lang }: { lang: Lang }) {
     const key = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement
       if (e.altKey || e.ctrlKey || e.metaKey || t.closest('input,textarea,[contenteditable]')) return
-      const i = STATIONS.indexOf(get().station)
-      if (e.key === 'ArrowRight') goTo(STATIONS[Math.min(i + 1, STATIONS.length - 1)])
-      else if (e.key === 'ArrowLeft') goTo(STATIONS[Math.max(i - 1, 0)])
+      const i = STOPS.filter((id) => (document.getElementById(id)?.offsetTop ?? Infinity) <= scrollY + innerHeight / 2).length - 1
+      if (e.key === 'ArrowRight') goTo(STOPS[Math.min(i + 1, STOPS.length - 1)])
+      else if (e.key === 'ArrowLeft') goTo(STOPS[Math.max(i - 1, 0)])
       else if (/^[1-8]$/.test(e.key)) goTo(STATIONS[+e.key - 1])
       else return
       e.preventDefault()
     }
     const link = (e: MouseEvent) => {
       const a = (e.target as HTMLElement).closest?.('a[href^="#"]')
-      const id = a?.getAttribute('href')?.slice(1) as StationId
-      if (!STATIONS.includes(id)) return
+      const id = a?.getAttribute('href')?.slice(1) as Stop
+      if (!STOPS.includes(id)) return
       e.preventDefault()
       goTo(id)
       // Keyboard users continue from the place they jumped to.
@@ -74,8 +78,8 @@ export function World({ lang }: { lang: Lang }) {
     addEventListener('scroll', find, { passive: true })
     addEventListener('keydown', key)
     document.addEventListener('click', link)
-    const from = location.hash.slice(1) as StationId
-    if (STATIONS.includes(from)) requestAnimationFrame(() => goTo(from))
+    const from = location.hash.slice(1) as Stop
+    if (STOPS.includes(from)) requestAnimationFrame(() => goTo(from))
     else find()
     return () => { removeEventListener('scroll', find); removeEventListener('keydown', key); document.removeEventListener('click', link) }
   }, [])
@@ -138,6 +142,8 @@ export function World({ lang }: { lang: Lang }) {
           </div>
         </section>
 
+        <Workshop lang={lang} />
+
         <section id="beacon" className="place last" aria-labelledby="h-beacon">
           <div className="panel">
             <p className="where"><Glyph id="beacon" />{UI.beacon[lang]}</p>
@@ -155,10 +161,6 @@ export function World({ lang }: { lang: Lang }) {
               <summary>{UI.studies[lang]}, {UI.languages[lang].toLowerCase()}</summary>
               {STUDIES.map((s) => <p key={s.title.en}><strong>{s.title[lang]}</strong><br /><span className="meta">{s.place}, {s.date[lang]}</span></p>)}
               <p>{LANGUAGES.map((x) => `${x.name[lang]}: ${x.level[lang]}`).join('. ')}.</p>
-            </details>
-            <details name="about">
-              <summary>{UI.skills[lang]}</summary>
-              <Skills lang={lang} />
             </details>
             <p className="links"><a href={rootOf('world', lang) + pathTo('fast', lang)}>{UI.fast[lang]}</a></p>
             <p className="sr">{ALT.beacon[lang]}</p>

@@ -16,6 +16,10 @@ export type State = {
   /** 0 to 1, how much of the first scene is built. -1 means the 3D could not start. */
   worldReady: boolean
   worldFailed: boolean
+  /** The opening flight is over and the camera stands before the Regent. */
+  arrived: boolean
+  /** A film fills the screen, so the live world behind it can rest. */
+  covered: boolean
   chat: boolean
   vault: { guard: boolean; paid: number; phase: 'idle' | 'sent' | 'crashed' | 'done'; run: number }
   maze: { strict: number }
@@ -34,7 +38,7 @@ const write = (k: string, v: string) => {
 }
 
 const initial: State = {
-  theme: 'night', sound: false, station: 'gate', seals: [], worldReady: false, worldFailed: false, chat: false,
+  theme: 'night', sound: false, station: 'gate', seals: [], worldReady: false, worldFailed: false, arrived: false, covered: false, chat: false,
   vault: { guard: false, paid: 0, phase: 'idle', run: 0 },
   maze: { strict: 4 }, city: { q: -1 }, academy: { role: 'none' }, desert: { step: 0 }, archive: { sel: 'clubs' },
 }

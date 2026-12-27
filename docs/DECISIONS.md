@@ -6,6 +6,10 @@
 - Fast view opens automatically for reduced motion, no WebGL 2, data saver, 2 GB of memory or less, or 2 CPU cores or less. Without a graphics chip the page keeps its text and controls and says the 3D could not start.
 - Quality only steps down, never up, so the picture does not flicker between two looks.
 - Reflections are calculated in the shader. Baking them blocked the page for more than half a second.
+- The page opens with a flight: from the arch, back until the castle fills the view, then in to the Regent. Scrolling lets go of it at once.
+- The throne entrance is made from one rendered door picture, split in two and swung in the browser, plus one sharp still for the pull-back. It replaces the 8 MB walk-in films.
+- Skills have their own stop before the throne room. It shows no levels: each seal names the projects that used it.
+- Logos come from Simple Icons (CC0); WebSockets, SQL and WASAPI had none and are drawn for this site.
 - A model kept on one computer (`public/local/ruler.glb`, ignored by git) can stand in for the Regent there. The published site always shows the Regent.
 - The Regent is an original character with its own mask, colours and line, not a version of a film character.
 - Sound stays off until the visitor clicks the Regent or the sound button. Browsers block it before that anyway.
