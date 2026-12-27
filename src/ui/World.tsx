@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { LANGUAGES, PERSON, PROJECTS, STUDIES, type Lang } from '@/lib/data'
-import { STATIONS, get, pathTo, listen, rootOf, set, useStore, type StationId } from '@/lib/bus'
+import { STATIONS, get, pathTo, listen, rootOf, say, set, useStore, type StationId } from '@/lib/bus'
 import { ALT, UI } from '@/lib/ui'
 import { Bar, Cv, Glyph, Links } from './bits'
 import { Skills } from './Fast'
+import { Film } from './Film'
 import { Guide } from './Guide'
 import { Archive, PANEL } from './panels'
 
@@ -83,6 +84,8 @@ export function World({ lang }: { lang: Lang }) {
     <div className={`world${ready ? ' ready' : ''}${failed ? ' failed' : ''}`}>
       <a className="skip" href="#vault">{UI.skip[lang]}</a>
       <canvas ref={canvas} aria-hidden="true" />
+      <Film scene="gate" at="gate" lang={lang} />
+      <Film scene="throne" at="beacon" lang={lang} />
       <div className="scrim" aria-hidden="true" />
       <Bar page="world" lang={lang} />
       <main>
@@ -93,6 +96,7 @@ export function World({ lang }: { lang: Lang }) {
             <p className="pitch">{PERSON.pitch[lang]}</p>
             <p className="status"><i aria-hidden="true" />{PERSON.status[lang]}. {PERSON.place[lang]}.</p>
             <p className="row"><a className="key" href="#vault"><span>{UI.begin[lang]}</span></a><Cv page="world" lang={lang} className="" /></p>
+            <p className="links"><button className="hear" onClick={() => { set({ sound: true }); say('ruler') }}>{UI.hear[lang]}</button></p>
             <p className="hint">{UI.hint[lang]}</p>
             {failed && <p className="notice">{UI.worldFailed[lang]}</p>}
             <p className="sr">{ALT.gate[lang]}</p>
@@ -140,6 +144,7 @@ export function World({ lang }: { lang: Lang }) {
             <p className="where"><Glyph id="beacon" />{UI.beacon[lang]}</p>
             <h2 id="h-beacon" tabIndex={-1}>{UI.contact[lang]}</h2>
             <p className="line">{UI.beaconLine[lang]}</p>
+            <p className="row"><button className="key" onClick={() => set({ chat: true })}><span>{UI.audience[lang]}</span></button></p>
             <p><a className="mail" href={`mailto:${PERSON.email}`}>{PERSON.email}</a></p>
             <p className="row">
               <Cv page="world" lang={lang} />

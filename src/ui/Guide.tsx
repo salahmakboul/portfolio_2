@@ -36,11 +36,11 @@ export function Guide({ lang }: { lang: Lang }) {
         <svg viewBox="0 0 64 64" aria-hidden="true"><circle className="teeth" cx="32" cy="32" r="26" /><circle className="glass" cx="32" cy="32" r="17" /><circle className="pupil" cx="32" cy="32" r="7" /></svg>
       </button>
       {open && (
-        <section className="chat" aria-label="Bezel" onClick={(e) => {
+        <section className="chat" aria-label={UI.regent[lang]} onClick={(e) => {
           // On a phone the chat would hide the place it just sent you to.
           if ((e.target as HTMLElement).closest('a[href^="#"]') && matchMedia('(max-width: 820px)').matches) set({ chat: false })
         }}>
-          <header><b>Bezel</b><span>{UI.chatNote[lang]}</span><button onClick={close}>{UI.chatClose[lang]}</button></header>
+          <header><b>{UI.regent[lang]}</b><span>{UI.chatNote[lang]}</span><button onClick={close}>{UI.chatClose[lang]}</button></header>
           <div className="log" ref={end} aria-live="polite" tabIndex={0} role="log">
             {log.map((m, i) => (
               <div key={i} className={m.who}>

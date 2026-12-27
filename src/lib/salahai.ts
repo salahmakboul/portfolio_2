@@ -1,6 +1,6 @@
 import { ARCHIVE, LANGUAGES, PERSON, PROJECTS, SKILLS, STUDIES, type Lang } from './data'
 
-/** Bezel's answers: plain keyword matching over data.ts. No model, no network. It says so when asked. */
+/** The Regent's answers: plain keyword matching over data.ts. No model, no network. It says so when asked. */
 export type Reply = { text: string; links: { label: string; href: string }[] }
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
@@ -15,8 +15,8 @@ const KEYS: Record<string, string[]> = {
 
 export const greeting = (l: Lang): Reply => ({
   text: l === 'fr'
-    ? "Je suis Bezel, le guide. Je suis scripté, pas une IA en direct : je réponds avec les textes de ce site."
-    : 'I am Bezel, the guide. I am scripted, not a live AI: I answer from the text of this site.',
+    ? "Bienvenue. Je suis le Régent, gardien de ce lieu. Je suis scripté, pas une IA en direct : je réponds avec les textes de ce site."
+    : 'Welcome. I am the Regent, keeper of this place. I am scripted, not a live AI: I answer from the text of this site.',
   links: [],
 })
 export const suggestions = (l: Lang) =>
