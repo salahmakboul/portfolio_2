@@ -84,8 +84,7 @@ export function World({ lang }: { lang: Lang }) {
     <div className={`world${ready ? ' ready' : ''}${failed ? ' failed' : ''}`}>
       <a className="skip" href="#vault">{UI.skip[lang]}</a>
       <canvas ref={canvas} aria-hidden="true" />
-      <Film scene="gate" at="gate" lang={lang} />
-      <Film scene="throne" at="beacon" lang={lang} />
+      {!__GUEST__ && <><Film scene="gate" at="gate" lang={lang} /><Film scene="throne" at="beacon" lang={lang} /></>}
       <div className="scrim" aria-hidden="true" />
       <Bar page="world" lang={lang} />
       <main>

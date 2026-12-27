@@ -6,6 +6,7 @@
 - Fast view opens automatically for reduced motion, no WebGL 2, data saver, 2 GB of memory or less, or 2 CPU cores or less. Without a graphics chip the page keeps its text and controls and says the 3D could not start.
 - Quality only steps down, never up, so the picture does not flicker between two looks.
 - Reflections are calculated in the shader. Baking them blocked the page for more than half a second.
+- A model kept on one computer (`public/local/ruler.glb`, ignored by git) can stand in for the Regent there. The published site always shows the Regent.
 - The Regent is an original character with its own mask, colours and line, not a version of a film character.
 - Sound stays off until the visitor clicks the Regent or the sound button. Browsers block it before that anyway.
 - The Regent replaces the idea of using a known character's 3D model. Such models have no licence for a public site.

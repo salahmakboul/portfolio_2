@@ -220,6 +220,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     downAt = null
   }
 
+  let final: { root: THREE.Object3D; update: (t: number, dt: number, mx: number, my: number) => void } | null = null
   let dead = false, raf = 0, prev = performance.now(), clock = 0, p = where.at(scrollY), first = true
   let slow = 0, seen = 0, calm = 0, frame = 0, fade = 1
   U.uDay.value = get().theme === 'day' ? 1 : 0
@@ -318,6 +319,14 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
     if (w > 820) home.set((0.72 - ox) * hw, 0.42 * hh, -depth)
     else home.set(0.62 * hw, 0.3 * hh, -depth)
     guide.group.scale.setScalar(w > 820 ? 0.62 : 0.42)
+    if (final) {
+      // the last view: he stands close to the visitor, with the whole machine behind him
+      const near = ease((p - (LAST - 0.55)) / 0.5), z = w > 820 ? 5.2 : 6.4, half = Math.tan((cam.fov * DEG) / 2) * z
+      final.root.visible = near > 0
+      final.root.scale.setScalar(2)
+      final.root.position.set(w > 820 ? half * cam.aspect * 0.12 : 0, -half * (w > 820 ? 1.25 : 1.1) - (1 - near) * 4.5, -z)
+      if (near > 0) final.update(clock, dt, ptr.x - 0.3, ptr.y)
+    }
     const bx = Math.max(ptr.x, w > 820 ? -0.05 : -0.8)
     guide.update(clock, dt, (bx - ox) * hw, (ptr.y - oy) * hh, home, touch)
 
@@ -360,8 +369,19 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   size()
   // Compile the shaders off the main path where the browser can, then begin.
   // The Regent should be there when the curtain rises, but a slow network must not hold the world back.
-  const lord = doors.lord.ready.then(() => prepare(doors.lord.group, scene)).catch((e: unknown) => console.warn('the Regent did not load:', e))
-  await Promise.race([lord, new Promise((r) => { setTimeout(r, 2500) })])
+  const figure = async () => {
+    await doors.lord.ready
+    if (!__GUEST__) return
+    const { guest } = await import('./guest')
+    const g = await guest(renderer, lang)
+    g.gate.root.scale.setScalar(0.88)
+    doors.lord.replace(g.gate.root, g.gate.update)
+    cam.add(g.last.root)
+    g.last.root.visible = false
+    final = g.last
+  }
+  const lord = figure().then(() => prepare(doors.lord.group, scene)).catch((e: unknown) => console.warn('the Regent did not load:', e))
+  await Promise.race([lord, new Promise((r) => { setTimeout(r, __GUEST__ ? 12000 : 2500) })])
   await prepare(scene)
   await post.prepare(renderer)
   wake()

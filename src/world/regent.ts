@@ -80,12 +80,20 @@ export function regent() {
     group.add(body)
   })
   let spoke = -9, now = 0
+  let other: ((t: number, dt: number, mx: number, my: number) => void) | null = null
   return {
     group, hit, ready,
+    /** Another figure takes this place. It keeps the spot, the click and the way it steps aside. */
+    replace(o: THREE.Object3D, move: typeof other) {
+      for (const c of [...body.children]) if (c !== hit) body.remove(c)
+      body.add(o)
+      other = move
+    },
     speak: () => { spoke = now },
     /** x: how far the doors are open. mx, my: the pointer, which the mask follows. */
     update(t: number, dt: number, x: number, mx: number, my: number) {
       now = t
+      other?.(t, dt, mx, my)
       // no walking: the figure glides aside as the way opens
       const side = ease((x - 0.12) / 0.5), voice = Math.max(0, 1 - (t - spoke) / 3)
       group.position.x = side * 5.4
