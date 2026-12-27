@@ -1,6 +1,7 @@
-import { get, listen, subscribe, type Ev } from '@/lib/bus'
+import { get, listen, say, subscribe, type Ev } from '@/lib/bus'
+import line from './regent-voice.wav?url'
 
-/** All sound is synthesised: no files, and nothing is created until the visitor turns it on. */
+/** All sound is synthesised, except the Regent's one line. Nothing is created until the visitor turns it on. */
 export function sound() {
   let ctx: AudioContext | null = null, out: GainNode | null = null
   const note = (f: number, at: number, len: number, vol: number, type: OscillatorType = 'sine', to = f) => {
@@ -23,6 +24,19 @@ export function sound() {
     click: () => note(240, 0, 0.09, 0.14, 'triangle', 160),
     secret: () => note(60, 0, 4, 0.35, 'sawtooth', 240),
   }
+  let voice: Promise<AudioBuffer> | null = null, last = -9
+  play.ruler = () => {
+    const c = ctx, o = out
+    if (!c || !o) return
+    voice ??= fetch(line).then((r) => r.arrayBuffer()).then((b) => c.decodeAudioData(b))
+    voice.then((b) => {
+      if (c.currentTime - last < b.duration) return
+      last = c.currentTime
+      const s = c.createBufferSource(), g = c.createGain()
+      s.buffer = b; g.gain.value = 1.5
+      s.connect(g).connect(o); s.start()
+    }).catch(() => { voice = null })
+  }
   const begin = () => {
     ctx = new AudioContext()
     out = ctx.createGain()
@@ -37,9 +51,12 @@ export function sound() {
   }
   const sync = () => {
     const on = get().sound && !document.hidden
-    if (on && !ctx) begin()
+    const fresh = on && !ctx
+    if (fresh) begin()
     if (!ctx || !out) return
     if (on) void ctx.resume()
+    // The Regent greets whoever turns the sound on in front of him.
+    if (fresh && get().station === 'gate') say('ruler')
     out.gain.setTargetAtTime(on ? 0.55 : 0, ctx.currentTime, 0.25)
   }
   const a = subscribe(sync), b = listen((e) => { if (get().sound) play[e]?.() })

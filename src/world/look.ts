@@ -1,12 +1,26 @@
 import * as THREE from 'three'
+import stoneFile from './stone-normal.jpg?url'
 
 /** Shared by every material, so one number turns night into day everywhere at once. */
 export const U = {
   uDay: { value: 0 },
   uTime: { value: 0 },
   uNoise: { value: null as THREE.Texture | null },
+  /** Relief of a real scanned wall (Poly Haven, CC0). Flat until it has loaded. */
+  uStone: { value: null as THREE.Texture | null },
   /** 1 on the ground, lower for the view from above, so the whole wheel can be seen. */
   uHaze: { value: 1 },
+}
+
+export function loadStone() {
+  const flat = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1)
+  flat.needsUpdate = true
+  U.uStone.value = flat
+  return new THREE.TextureLoader().loadAsync(stoneFile).then((t) => {
+    t.wrapS = t.wrapT = THREE.RepeatWrapping
+    t.anisotropy = 8
+    U.uStone.value = t
+  })
 }
 
 /** Tileable value noise, made once on the CPU. Replaces every texture download. */
@@ -54,7 +68,7 @@ vec3 skyBase(vec3 d){
 }`
 
 /** One material for all built things. Colour, roughness, metal, glow and baked shade travel in the vertices. */
-export function stuff(opts: { power?: number; side?: THREE.Side; wave?: number } = {}) {
+export function stuff(opts: { power?: number; side?: THREE.Side; wave?: number; sway?: boolean; coat?: boolean } = {}) {
   const uPower = { value: opts.power ?? 1 }
   const m = new THREE.MeshStandardMaterial({ side: opts.side ?? THREE.FrontSide })
   m.onBeforeCompile = (s) => {
@@ -65,6 +79,7 @@ uniform float uTime; attribute vec3 aNight; attribute vec3 aDay; attribute vec4 
 varying vec3 vNight; varying vec3 vDay2; varying vec4 vMat; varying vec3 vOP; varying vec3 vON; varying vec3 vWP;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
 ${opts.wave ? 'float low = pow(clamp(1. - position.y / 6., 0., 1.), 1.6); transformed.x += sin(uTime * 1.1 + position.y * .9 + position.z) * .22 * low; transformed.z -= (.25 + .25 * sin(uTime * 1.6 + position.x * 1.7 + position.y * .8)) * low;' : ''}
+${opts.sway ? 'float sw = pow(clamp(1. - position.y / 1.15, 0., 1.), 1.5); transformed.x += sin(uTime * .9 + position.y * 3. + position.z * 4.) * .022 * sw; transformed.z += sin(uTime * .7 + position.x * 5.) * .02 * sw;' : ''}
 vNight = pow(aNight, vec3(2.2)); vDay2 = pow(aDay, vec3(2.2)); vMat = aMat; vOP = position; vON = normal;
 vec4 wp4 = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
@@ -74,7 +89,7 @@ vWP = (modelMatrix * wp4).xyz;`)
     s.fragmentShader = s.fragmentShader
       .replace('#include <common>', `#include <common>
 ${SKY}
-uniform float uPower;
+uniform float uPower; uniform sampler2D uStone;
 varying vec3 vNight; varying vec3 vDay2; varying vec4 vMat; varying vec3 vOP; varying vec3 vON; varying vec3 vWP;
 float gDirt;`)
       .replace('#include <color_fragment>', `
@@ -91,6 +106,16 @@ if (vMat.x > .9) { // masonry: block courses cut into every stone face
   float far = clamp(1. - max(w.x, w.y) * 2., 0., 1.);
   diffuseColor.rgb *= mix(1., (.86 + .26 * id) * (1. - .5 * seam), far);
 }`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if (vMat.x > .9) { // real chisel marks on every stone face
+  vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition); vec2 ux = dFdx(q), uy = dFdy(q);
+  float det = ux.x * uy.y - ux.y * uy.x;
+  if (abs(det) > 1e-9 && max(length(ux), length(uy)) < .6) {
+    vec3 T = normalize((px * uy.y - py * ux.y) * sign(det)), B = normalize((py * ux.x - px * uy.x) * sign(det));
+    vec3 b = texture2D(uStone, q * .11).xyz * 2. - 1. + (texture2D(uStone, q * .37).xyz * 2. - 1.) * .5;
+    normal = normalize(normal * b.z + (T * b.x + B * b.y) * 1.1);
+  }
+}`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(vMat.x + (gDirt - .5) * .35, .12, 1.);')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
       .replace('#include <emissivemap_fragment>', `
@@ -104,15 +129,18 @@ float c2 = pow(max(dot(rr, normalize(-side * .9 + vec3(0., .15, 0.) + front * .3
 vec3 envN = mix(vec3(.004, .012, .010), vec3(.05, .10, .085), smoothstep(-.4, .9, rr.y)) + vec3(1.05, 1.02, .92) * c1 + vec3(.40, .30, .13) * c2;
 vec3 envD = mix(vec3(.30, .30, .25), vec3(.62, .70, .67), smoothstep(-.4, .7, rr.y)) + vec3(1.2, 1.1, .92) * c1 + vec3(.4, .45, .42) * c2;
 totalEmissiveRadiance += mix(envN, envD, uDay) * mix(vec3(.035), diffuseColor.rgb, metalnessFactor) * mix(1.25, .45, roughnessFactor) * vMat.w;
+${opts.coat ? 'float edge = pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 4.); totalEmissiveRadiance += mix(envN * vec3(.9) + vec3(.012, .013, .016), envD * .16, uDay) * (.4 + edge * 1.6);' : ''}
 totalEmissiveRadiance += mix(vNight * 2.1, vDay2 * .35, uDay) * vMat.z * uPower * (.9 + .1 * sin(uTime * 1.7 + vWP.x * .3 + vWP.y * .2));`)
-      .replace('#include <opaque_fragment>', `#include <opaque_fragment>
+      .replace('#include <opaque_fragment>', `// cloth and stone never sparkle: light from behind must not leak along their edges
+if (vMat.x > .7 && vMat.y < .5 && vMat.z < .01) outgoingLight = min(outgoingLight, diffuseColor.rgb * 2.2 + .004);
+#include <opaque_fragment>
 vec3 ray = vWP - cameraPosition; float dist = length(ray);
 float fog = 1. - exp(-dist * dist * uHaze * mix(.000125, .000085, uDay));
 fog = max(fog, smoothstep(-2.5, -15., vWP.y) * .95);
 fog *= 1. - .5 * min(vMat.z * uPower, 1.);
 gl_FragColor.rgb = mix(gl_FragColor.rgb, skyBase(ray / dist), fog);`)
   }
-  m.customProgramCacheKey = () => (opts.wave ? 'stuff-wave' : 'stuff')
+  m.customProgramCacheKey = () => `stuff${opts.wave ? '-wave' : ''}${opts.sway ? '-sway' : ''}${opts.coat ? '-coat' : ''}`
   return Object.assign(m, { power: uPower })
 }
 export type Stuff = ReturnType<typeof stuff>

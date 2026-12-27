@@ -16,7 +16,7 @@
 
 ## The Regent
 
-Salah asked for the site to reflect them as an armoured ruler. The Regent is the master of the fortress: iron mask, crowned hood, emerald cloak, a small wheel of light in one hand. It watches the pointer, raises its hand, and the doors obey. It is an original figure, built in `src/world/regent.ts`. It does not use a model, logo or name from a comic or film.
+The master of the fortress, and the figure that stands for Salah. A mask without a mouth, broken once and repaired with gold, under a crown of clock hands. Black obsidian and a dark cloak at night; white porcelain and ivory by day. A clock floats in front of the chest. The head follows the pointer, and a click makes the Regent speak: "I am the Regent." An original figure, sculpted for this site. It uses no model, name, logo or voice from a comic or film.
 
 ## Bezel
 

@@ -2,7 +2,7 @@
 
 ## What I built
 
-Your portfolio is now a fortress that is one great machine. You, as the Regent (an original masked ruler), stand before the gate. The doors open, and scrolling turns a giant wheel that brings five project places, an archive room and a contact view.
+Your portfolio is now a fortress that is one great machine. You, as the Regent (an original masked ruler, sculpted for this site), stand before the gate: black obsidian and gold at night, white porcelain by day. Click him and he speaks. The doors open, and scrolling turns a giant wheel that brings five project places, an archive room and a contact view.
 
 - **Five places to play with:** the vault, the maze, the city, the academy, the desert gate. Buttons, touch, keyboard and clicks on the 3D objects all work.
 - **Two themes:** emerald night and white day. The switch changes the light of the whole world.
@@ -18,13 +18,13 @@ Your portfolio is now a fortress that is one great machine. You, as the Regent (
 | | Target | Result |
 |---|---|---|
 | JavaScript before 3D, compressed | under 200 KB | 76 KB |
-| All 3D code and models, compressed | under 3 MB | 172 KB |
+| All 3D code, models and textures, compressed | limit lifted by you | about 3.6 MB |
 | Lighthouse, fast view (phone and desktop) | 95+ | 100 in every category |
-| Lighthouse, world, desktop performance | 80+ | 97 |
-| Lighthouse, world, phone performance | no target | 75 |
-| First text on screen | before 3D | about 0.4 s |
-| 3D on screen, desktop | | about 1.5 s |
-| Frame rate, 1440x900 and 1920x1080 | 60 fps | 60 fps, highest quality |
+| Lighthouse, world, desktop performance | 80+ | 88 |
+| Lighthouse, world, phone performance | no target | 72 |
+| First text on screen | before 3D | 0.3 to 0.4 s |
+| 3D on screen, desktop | | 1.3 to 1.7 s |
+| Frame rate, 1440x900 and 1920x1080 | 60 fps | 60 fps, highest quality, with a few short dips on first visits |
 | Frame rate, phone size with a 4x slower processor | 30 fps | 55 to 60 fps |
 
 These are local tests, without real internet delay.
@@ -37,11 +37,13 @@ These are local tests, without real internet delay.
 - LinkedIn blocks automatic checks, so please click that link once yourself. Every other link answered.
 - On a phone, long panels leave only about a third of the screen for the 3D.
 - I wrote the French and the short Arabic question. A native reader should check them.
-- The models are simple shapes made in code. That is why it is fast, but they are stylised, not realistic.
+- The Regent is about 3.3 MB, so on a slow connection he can appear a moment after the gate.
+- The Regent's voice is computer-made. I checked that it plays, but I cannot hear it, so please listen once.
+- The Regent and the stone are detailed. The rooms are still stylised, not photo-real.
 
-## About Doctor Doom
+## Why the Regent is not Doctor Doom
 
-You said I could download Doom or Avengers models. I did not. Those models have no licence for a public site, and recruiters will see this one. Instead I made an original ruler with the same kind of presence: iron mask, green hood and cloak, gold crown. It is in `src/world/regent.ts`.
+Doctor Doom, his mask, his line and film audio belong to other people, and this site and repo are public. So the Regent is a new character with his own face, colours and voice. If you record yourself saying "I am the Regent", that recording can replace `src/world/regent-voice.wav`.
 
 ## What I need from you
 

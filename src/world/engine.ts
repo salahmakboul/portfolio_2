@@ -1,10 +1,10 @@
 import * as THREE from 'three'
 import type { Lang } from '@/lib/data'
-import { STATIONS, get, listen, set, type StationId } from '@/lib/bus'
+import { STATIONS, get, listen, say, set, type StationId } from '@/lib/bus'
 import { bezel } from './bezel'
 import { GATE_R, RING, core, gate, horizon } from './hall'
 import { ease, toward, type Place } from './kit'
-import { U, embers, makeNoise, mistMaterial, skyMaterial } from './look'
+import { U, embers, makeNoise, mistMaterial, skyMaterial, loadStone } from './look'
 import { Post } from './post'
 import { sound } from './sound'
 
@@ -96,6 +96,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   renderer.info.autoReset = false
   await rest()
   U.uNoise.value = makeNoise()
+  loadStone().catch(() => null)
   await rest()
 
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(40, 1, 0.5, 700)
@@ -140,12 +141,13 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   }
   // Quality steps down when frames drop. It never climbs back, so it cannot flicker between two looks.
   const TIERS = [
+    { px: 3.7e6, bloom: true, shadow: 1 },
     { px: 2.0e6, bloom: true, shadow: 1 },
     { px: 1.4e6, bloom: true, shadow: 1 },
     { px: 0.9e6, bloom: true, shadow: 2 },
     { px: 0.5e6, bloom: false, shadow: 4 },
   ]
-  let tier = touch ? 1 : 0
+  let tier = touch ? 2 : 0
   let w = 0, h = 0, tall = 0, where = measure()
   const size = () => {
     w = canvas.clientWidth; h = canvas.clientHeight
@@ -194,6 +196,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   const pick = (v: THREE.Vector2) => {
     ray.setFromCamera(v, cam)
     if (ray.intersectObject(guide.group, true).length) return guide.act
+    if (get().station === 'gate' && ray.intersectObject(doors.lord.hit).length) return () => { set({ sound: true }); say('ruler') }
     const hits = places.get(get().station)?.hits ?? []
     let best = Infinity, act: (() => void) | null = null
     for (const x of hits) {
@@ -344,7 +347,7 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   const lost = (e: Event) => { e.preventDefault(); cancelAnimationFrame(raf); set({ worldFailed: true, worldReady: false }) }
   const back = () => { set({ worldFailed: false, worldReady: true }); wake() }
   const hush = sound()
-  const off = listen((e) => { if (e === 'secret') heart.fire() })
+  const off = listen((e) => { if (e === 'secret') heart.fire(); if (e === 'ruler') doors.lord.speak() })
   const ro = new ResizeObserver(size)
   ro.observe(canvas); ro.observe(document.body)
   document.querySelectorAll('.panel').forEach((x) => ro.observe(x))
@@ -356,6 +359,9 @@ export async function start(canvas: HTMLCanvasElement, lang: Lang): Promise<() =
   canvas.addEventListener('webglcontextrestored', back)
   size()
   // Compile the shaders off the main path where the browser can, then begin.
+  // The Regent should be there when the curtain rises, but a slow network must not hold the world back.
+  const lord = doors.lord.ready.then(() => prepare(doors.lord.group, scene)).catch((e: unknown) => console.warn('the Regent did not load:', e))
+  await Promise.race([lord, new Promise((r) => { setTimeout(r, 2500) })])
   await prepare(scene)
   await post.prepare(renderer)
   wake()

@@ -87,7 +87,7 @@ export function core(): Place & { fire: () => void; turn: (p: number) => void } 
 }
 
 /** Outside: the fortress wall, a causeway and two very heavy doors. */
-export function gate(): Place & { open: (x: number) => void; watch: (x: number, y: number) => void } {
+export function gate(): Place & { open: (x: number) => void; watch: (x: number, y: number) => void; lord: ReturnType<typeof regent> } {
   const group = new THREE.Group()
   const lamps = stuff()
   group.add(kit((k) => {
@@ -181,13 +181,13 @@ export function gate(): Place & { open: (x: number) => void; watch: (x: number, 
   })
   const lord = regent(), stand = new THREE.Group()
   stand.position.set(0, -0.1, 21)
-  stand.scale.setScalar(1.2)
+  stand.scale.setScalar(1.62)
   stand.add(lord.group)
   group.add(stand)
   const swing = new Spring(0, 14, 5.4)
   let want = 0, mx = 0, my = 0
   return {
-    group,
+    group, lord,
     open: (x) => { want = x },
     watch: (x, y) => { mx = x; my = y },
     update(t, dt) {
